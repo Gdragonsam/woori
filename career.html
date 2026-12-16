@@ -220,7 +220,10 @@ function callOnce(fn, args){
       .withFailureHandler(e => rej(new Error(e && e.message ? e.message : String(e))))[fn](...args);
   });
 }
+/* 진로 활동 저장은 careerSafe로: 저장 뒤 기록 탭의 이름 칸을 비워요 (이름은 학생명단에만) */
+const CAREER_SAFE_FN = { submitTest: 1, saveStrengths: 1, giveStrength: 1, saveJobs: 1, savePortfolio: 1 };
 async function call(fn, ...args){
+  if (CAREER_SAFE_FN[fn]) { args = [fn, args]; fn = 'careerSafe'; }
   const MAX = 5;
   for (let k = 0; ; k++) {
     try { return await callOnce(fn, args); }
