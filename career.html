@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f8fc; --card:#fff; --ink:#1f2a37; --sub:#6b7686; --line:#e3e8f0;
+    --pri:#4f7cff; --pri-soft:#e8eeff; --ok:#1fa971; --ok-soft:#e3f6ee;
+    --warn:#f08c00; --warn-soft:#fff1dc; --bad:#e5484d; --bad-soft:#ffe8e8;
+    --boy:#8ec5ff; --girl:#ffb3c7; --none:#cfd8e3; --mutual:#12b3a8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer;border:0}
+  input,select,textarea{font:inherit}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 90px}
+  .wide{max-width:1200px}
+  .card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 2px 10px rgba(30,50,90,.06);margin-bottom:16px}
+  h1{font-size:26px;margin:6px 0 4px}
+  h2{font-size:22px;margin:0 0 6px;line-height:1.4}
+  .sub{color:var(--sub);font-size:15px;line-height:1.5}
+  .hero{text-align:center;padding:30px 10px 10px}
+  .hero .emoji{font-size:54px}
+  .btn{background:var(--pri);color:#fff;border-radius:14px;padding:14px 22px;font-size:17px;font-weight:700}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:var(--pri-soft);color:var(--pri)}
+  .btn.gray{background:#eef1f6;color:var(--ink)}
+  .btn.red{background:var(--bad-soft);color:var(--bad)}
+  .btn.green{background:var(--ok);color:#fff}
+  .btn.sm{padding:8px 14px;font-size:14px;border-radius:10px}
+  .btn.block{width:100%}
+  .field{display:block;margin:14px 0}
+  .field span{display:block;font-weight:700;margin-bottom:6px}
+  .field input,.field select,textarea{width:100%;padding:14px;border:2px solid var(--line);border-radius:14px;font-size:18px;background:#fff}
+  .field input:focus,.field select:focus,textarea:focus{outline:none;border-color:var(--pri)}
+  .link{background:none;color:var(--sub);text-decoration:underline;font-size:14px}
+  .notice{background:var(--warn-soft);color:#8a5200;border-radius:14px;padding:14px;line-height:1.5}
+  .error{background:var(--bad-soft);color:#a3262a;border-radius:14px;padding:14px;line-height:1.5}
+  .center{text-align:center}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .spacer{flex:1}
+
+  /* 학생 홈 */
+  .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .appcard{position:relative;background:#fff;border:2px solid var(--line);border-radius:20px;padding:20px 16px;text-align:left;transition:.15s;min-height:130px}
+  .appcard:hover{border-color:var(--pri);transform:translateY(-2px)}
+  .appcard .ic{font-size:40px;display:block;margin-bottom:6px}
+  .appcard b{font-size:19px;display:block}
+  .appcard small{color:var(--sub);font-size:14px}
+  .appcard .done{position:absolute;top:12px;right:12px;background:var(--ok-soft);color:var(--ok);font-weight:800;border-radius:999px;padding:3px 10px;font-size:13px}
+  .appcard.off{opacity:.55;cursor:default}
+  .appcard.off:hover{border-color:var(--line);transform:none}
+
+  /* 학생 - 친구 고르기 */
+  .progress{height:10px;background:#e6ebf4;border-radius:10px;overflow:hidden;margin:6px 0 16px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,#6f95ff,#4f7cff);border-radius:10px;transition:width .3s}
+  .qno{display:inline-block;background:var(--pri-soft);color:var(--pri);font-weight:800;border-radius:999px;padding:4px 12px;font-size:14px}
+  .count{margin:10px 0 4px;font-weight:700;color:var(--pri)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:12px}
+  .chip{position:relative;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 8px;font-size:17px;font-weight:700;color:var(--ink);transition:.15s}
+  .chip small{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-bottom:2px}
+  .chip.on{border-color:var(--pri);background:var(--pri-soft);color:#2346b8}
+  .chip .badge{position:absolute;top:-8px;right:-8px;background:var(--pri);color:#fff;width:26px;height:26px;border-radius:50%;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .bottombar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:12px 16px;backdrop-filter:blur(6px)}
+  .bottombar .in{max-width:760px;margin:0 auto;display:flex;gap:10px}
+  .bottombar .btn{flex:1}
+  .namegrid .chip{padding:18px 8px}
+  .rv{border-bottom:1px dashed var(--line);padding:12px 0}
+  .rv:last-child{border:0}
+  .tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
+  .tag.pri{background:var(--pri-soft);color:var(--pri)}
+  .tag.red{background:var(--bad-soft);color:var(--bad)}
+  .tag.orange{background:var(--warn-soft);color:var(--warn)}
+  .tag.blue{background:#e3f0ff;color:#2d6cdf}
+  .tag.gray{background:#eef1f6;color:var(--sub)}
+  .tag.green{background:var(--ok-soft);color:var(--ok)}
+
+  /* 교사 */
+  .tnav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#1f2a37;border-radius:16px;padding:8px;margin-bottom:16px}
+  .tnav .tt{color:#fff;font-weight:800;padding:0 10px 0 6px}
+  .tnav button{background:transparent;color:#c9d3e3;border-radius:10px;padding:9px 14px;font-weight:700;font-size:15px}
+  .tnav button.on{background:#fff;color:#1f2a37}
+  .topbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .topbar h1{font-size:22px;margin:0}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:700;color:var(--sub)}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .stat{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 8px rgba(30,50,90,.05)}
+  .stat b{display:block;font-size:26px}
+  .stat span{color:var(--sub);font-size:13px}
+  .subgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .sc{border-radius:12px;padding:10px;font-weight:700;font-size:15px}
+  .sc small{display:block;font-weight:500;font-size:12px;margin-top:2px}
+  .sc.done{background:var(--ok-soft);color:#11694a}
+  .sc.not{background:#eef1f6;color:var(--sub)}
+  .graphbox{display:grid;grid-template-columns:1fr 300px;gap:14px}
+  @media (max-width:900px){.graphbox{grid-template-columns:1fr}}
+  svg.graph{width:100%;height:auto;background:#fbfcff;border-radius:16px;border:1px solid var(--line);touch-action:none;user-select:none}
+  svg.graph text{pointer-events:none;font-weight:700;font-size:12px;fill:#1f2a37}
+  svg.graph circle{cursor:grab}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px;align-items:center}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:4px}
+  .lineic{display:inline-block;width:22px;height:0;border-top:3px solid var(--mutual);vertical-align:middle;margin-right:4px}
+  .lineic.one{border-top:2px solid #b6c0cf}
+  table.t{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+  table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:center;white-space:nowrap}
+  table.t th{background:#f1f4fa;position:sticky;top:0;cursor:pointer}
+  table.t td.l{text-align:left}
+  .tblwrap{overflow:auto;max-height:70vh;border-radius:14px;border:1px solid var(--line)}
+  .up{color:var(--ok);font-weight:700}.down{color:var(--bad);font-weight:700}
+  .txt{border-left:4px solid var(--pri);background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;white-space:pre-wrap}
+  .pill{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800}
+  .pill.on{background:var(--ok-soft);color:var(--ok)}
+  .pill.off{background:#eef1f6;color:var(--sub)}
+  .info h3{margin:0 0 6px}
+  .info .names{line-height:2}
+  .ctrl select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff}
+
+  /* 교사 - 앱 켜기 */
+  .applist{display:grid;gap:10px}
+  .approw{display:flex;align-items:center;gap:14px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px}
+  .approw.on{border-color:#9fdcc2;background:#f4fbf8}
+  .approw .ic{font-size:30px}
+  .approw input[type=checkbox]{width:22px;height:22px}
+  .switch{position:relative;width:54px;height:30px;border-radius:999px;background:#cfd8e3;transition:.2s;flex:none}
+  .switch::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on{background:var(--ok)}
+  .switch.on::after{left:27px}
+  .mini{width:100%;padding:10px;border:2px solid var(--line);border-radius:12px;font-size:16px}
+
+  /* 로딩·토스트·모달 */
+  #load{position:fixed;inset:0;background:rgba(246,248,252,.7);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:50}
+  #load.on{display:flex}
+  #loadmsg{color:var(--sub);font-weight:700}
+  .spin{width:46px;height:46px;border:5px solid #dfe6f3;border-top-color:var(--pri);border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1f2a37;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
+  #toast.on{opacity:1}
+  #modal{position:fixed;inset:0;background:rgba(20,30,50,.4);display:none;align-items:center;justify-content:center;z-index:70;padding:20px}
+  #modal.on{display:flex}
+  #modal .box{background:#fff;border-radius:20px;padding:24px;max-width:380px;width:100%;text-align:center}
+  #modal p{font-size:18px;line-height:1.5;margin:4px 0 18px}
+
+  /* 접속 QR */
+  .qrcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .qrbox{background:#fff;padding:10px;border-radius:14px;border:1px solid var(--line);line-height:0}
+  .qrbox img,.qrbox canvas{display:block}
+  .qrurl{font-size:13px;color:var(--sub);word-break:break-all;margin:6px 0 10px}
+  #qrbig{position:fixed;inset:0;background:rgba(20,30,50,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;z-index:80;padding:20px}
+  #qrbig.on{display:flex}
+  #qrbig .qrbox{padding:20px;border-radius:24px}
+  #qrbig h2{color:#fff;margin:0;text-align:center}
+  #qrbig .qrurl{color:#dbe4f5;font-size:16px;text-align:center;max-width:90vw}
+
+  /* 화면 확대·축소 */
+  #zoomctl{position:fixed;right:12px;bottom:88px;z-index:45;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:0 4px 14px rgba(30,50,90,.12)}
+  #zoomctl button{width:36px;height:36px;border-radius:50%;background:#eef1f6;color:var(--ink);font-size:20px;font-weight:800;line-height:1}
+  #zoomctl span{min-width:52px;text-align:center;font-weight:800;font-size:14px;cursor:pointer}
+
+  @media print{
+    #zoomctl,#qrbig{display:none!important}
+    .noprint,.tabs,.topbar,.bottombar,.tnav{display:none!important}
+    body{background:#fff}
+    .graphbox{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap center"><div class="hero"><div class="spin" style="margin:40px auto"></div></div></div></div>
+<div id="load"><div class="spin"></div><div id="loadmsg"></div></div>
+<div id="toast"></div>
+<div id="zoomctl" class="noprint" title="화면 크기">
+  <button onclick="zoomBy(-0.1)" aria-label="작게">−</button>
+  <span id="zoomtxt" onclick="zoomSet(1)" title="원래 크기로">100%</span>
+  <button onclick="zoomBy(0.1)" aria-label="크게">＋</button>
+</div>
+<div id="qrbig" onclick="this.classList.remove('on')">
+  <h2>📱 휴대폰·태블릿으로 들어와요</h2>
+  <div class="qrbox" id="qrbigbox"></div>
+  <div class="qrurl" id="qrbigurl"></div>
+  <button class="btn gray">닫기</button>
+</div>
+<div id="modal"><div class="box"><p id="mtext"></p><div class="row"><button class="btn gray" style="flex:1" id="mno">아니요</button><button class="btn" style="flex:1" id="myes">네</button></div></div></div>
+
+<script src="config.js"></script>
+<script>
+/* 깃허브 화면: 친구·진로 웹앱 주소와 '우리 반' 안에서 열렸는지(embed) 확인 */
+(function () {
+  const p = new URLSearchParams(location.search);
+  window.EMBED = window.GAS_EMBED ? window.GAS_EMBED : p.get('embed') === '1' ? { app: p.get('app') || '', who: p.get('who') || '', go: p.get('go') || '', api: p.get('api') || '' } : null;
+  let saved = '';
+  try { saved = localStorage.getItem('career_api') || ''; if (window.EMBED && window.EMBED.api) localStorage.setItem('career_api', window.EMBED.api); } catch (e) { }
+  if (!window.GAS_EMBED) window.GAS_API = (window.EMBED && window.EMBED.api) || (window.APP_CONFIG || {}).careerApi || saved;
+  if (window.EMBED) document.documentElement.classList.add('embed');
+})();
+</script>
+<script src="gas-shim.js"></script>
+<style>.embed .tnav,.embed #zoomctl{display:none!important}.embed body{background:transparent}</style>
+<script>
+/* ───────── 공통 ───────── */
+const S = {
+  info:null, token:null, me:null, home:null, st:null, answers:{}, text:'', step:0,
+  t:null, thome:null, tmode:'apps', dash:null, tab:'status', roundId:null, qf:'all', mutualOnly:false,
+  sel:null, pos:{}, sortKey:'num', sortDir:1, appSel:{}
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanMsg = m => String(m || '').replace(/^(Error|Exception|ScriptError):\s*/i, '').replace(/^(BUSY|MUSTCHANGE):\s*/, '');
+
+/* 사람이 많을 때 생기는 일시적인 오류는 화면이 알아서 다시 시도 (최대 5번, 점점 길게 + 무작위로 기다림) */
+const TRANSIENT = /BUSY|too many|simultaneous|동시|timed? ?out|timeout|Lock|Service (invoked|unavailable|error)|서비스|NetworkError|network|Failed to fetch|internal error|503|502|500|잠시/i;
+function callOnce(fn, args){
+  return new Promise((res, rej) => {
+    google.script.run.withSuccessHandler(res)
+      .withFailureHandler(e => rej(new Error(e && e.message ? e.message : String(e))))[fn](...args);
+  });
+}
+async function call(fn, ...args){
+  const MAX = 5;
+  for (let k = 0; ; k++) {
+    try { return await callOnce(fn, args); }
+    catch (e) {
+      if (k >= MAX - 1 || !TRANSIENT.test(e.message)) { e.message = cleanMsg(e.message); throw e; }
+      $('#loadmsg').textContent = '친구들이 많이 접속해 있어요. 잠시만 기다려 주세요…';
+      await new Promise(r => setTimeout(r, 700 * Math.pow(2, k) + Math.random() * 900));
+    }
+  }
+}
+let loadCount = 0;
+function loading(on){
+  loadCount = Math.max(0, loadCount + (on ? 1 : -1));
+  $('#load').classList.toggle('on', loadCount > 0);
+  if (!loadCount) $('#loadmsg').textContent = '';
+}
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
+function ask(msg, yes='네', no='아니요'){
+  return new Promise(res => {
+    $('#mtext').textContent = msg; $('#myes').textContent = yes; $('#mno').textContent = no;
+    $('#modal').classList.add('on');
+    $('#myes').onclick = () => { $('#modal').classList.remove('on'); res(true); };
+    $('#mno').onclick  = () => { $('#modal').classList.remove('on'); res(false); };
+  });
+}
+function view(html, keepScroll){ $('#app').innerHTML = html; if (!keepScroll) window.scrollTo(0, 0); afterView(); }
+
+/* 같은 버튼을 여러 번 눌러도 한 번만 보내지도록 */
+let busy = false;
+async function run(fn, ...args){
+  if (busy) return Promise.reject(new Error('busy'));
+  busy = true; loading(true);
+  try { return await call(fn, ...args); }
+  catch (e) {
+    if (/^MUSTCHANGE|먼저 교사 비밀번호/.test(e.message)) { renderPwChange(true); throw e; }
+    if (/다시 로그인/.test(e.message)) { toast(e.message); if (S.t) { S.t = null; renderTeacherLogin(); } else logout(); throw e; }
+    toast(e.message || '문제가 생겼어요. 다시 눌러 주세요.'); throw e;
+  }
+  finally { busy = false; loading(false); }
+}
+
+/* 답을 기기에 임시 저장 (화면이 꺼지거나 새로고침해도 이어서 하기) */
+const draft = {
+  key: k => 'cc_' + (S.me ? S.me.num : 'x') + '_' + k,
+  get(k){ try { return JSON.parse(localStorage.getItem(this.key(k)) || 'null'); } catch (e) { return null; } },
+  set(k, v){ try { localStorage.setItem(this.key(k), JSON.stringify(v)); } catch (e) {} },
+  del(k){ try { localStorage.removeItem(this.key(k)); } catch (e) {} }
+};
+
+/* 접속 QR: qrcodejs가 없으면 주소만 보여 줌 */
+function drawQR(el, url, size){
+  if (!el || !url) return;
+  el.innerHTML = '';
+  try { new QRCode(el, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }); }
+  catch (e) { el.innerHTML = '<div style="width:' + size + 'px;line-height:1.4;font-size:13px;padding:10px">QR을 불러오지 못했어요.<br>아래 주소로 들어와 주세요.</div>'; }
+}
+function qrCard(url, title){
+  if (!url) return '';
+  return `<div class="card noprint"><div class="qrcard">
+    <div class="qrbox" id="qrsmall"></div>
+    <div style="flex:1;min-width:200px"><b style="font-size:18px">📱 ${esc(title || '접속 QR')}</b>
+      <div class="qrurl">${esc(url)}</div>
+      <div class="row"><button class="btn sm" onclick="showQR()">🔍 크게 보기</button>
+      <button class="btn gray sm" onclick="copyUrl()">🔗 주소 복사</button></div></div>
+  </div></div>`;
+}
+function appUrl(){ return (S.info && S.info.url) || (S.thome && S.thome.url) || ''; }
+function showQR(){
+  const url = appUrl(); if (!url) return;
+  const side = Math.min(window.innerWidth, window.innerHeight) * 0.62;
+  drawQR($('#qrbigbox'), url, Math.max(220, Math.min(560, Math.round(side))));
+  $('#qrbigurl').textContent = url;
+  $('#qrbig').classList.add('on');
+}
+async function copyUrl(){
+  const url = appUrl();
+  try { await navigator.clipboard.writeText(url); toast('주소를 복사했어요.'); }
+  catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('주소를 복사했어요.'); } catch (x) { toast(url); } t.remove(); }
+}
+function afterView(){ const el = $('#qrsmall'); if (el && !el.childNodes.length) drawQR(el, appUrl(), 150); }
+
+/* 화면 확대·축소 (기기마다 기억) */
+let ZOOM = 1;
+function zoomSet(z){
+  ZOOM = Math.round(Math.max(0.6, Math.min(2, z)) * 10) / 10;
+  $('#app').style.zoom = ZOOM;
+  $('#zoomtxt').textContent = Math.round(ZOOM * 100) + '%';
+  try { localStorage.setItem('cc_zoom', String(ZOOM)); } catch (e) {}
+}
+function zoomBy(d){ zoomSet(ZOOM + d); }
+try { const z = parseFloat(localStorage.getItem('cc_zoom')); if (z) ZOOM = z; } catch (e) {}
+document.addEventListener('DOMContentLoaded', () => zoomSet(ZOOM));
+
+const studentName = num => { const s = (S.info?.students || S.dash?.students || []).find(x => x.num === num); return s ? s.name : num + '번'; };
+
+/* ───────── 시작 ───────── */
+function careerStandalone(){
+  call('getAppInfo').then(info => {
+    S.info = info; document.title = info.title; renderLogin();
+  }).catch(e => view(`<div class="wrap"><div class="error">${esc(e.message)}</div><p class="center"><button class="btn" onclick="location.reload()">다시 열기</button></p></div>`));
+}
+
+/* ───────── 학생: 로그인 ───────── */
+function renderLogin(){
+  const I = S.info;
+  let body = '';
+  if (I.error) {
+    body = `<div class="error">⚠️ ${esc(I.error)}<br><small>선생님께 알려 주세요.</small></div>`;
+  } else if (I.loginMode === 'name') {
+    body = `<p class="sub center">내 이름을 눌러 주세요.</p>
+      <div class="grid namegrid">${I.students.map(s => `<button class="chip" onclick="pickName('${esc(s.num)}')"><small>${esc(s.num)}번</small>${esc(s.name)}</button>`).join('')}</div>`;
+  } else {
+    body = `
+      <label class="field"><span>나는 누구인가요?</span>
+        <select id="lnum"><option value="">번호와 이름을 골라 주세요</option>
+        ${I.students.map(s => `<option value="${esc(s.num)}">${esc(s.num)}번 ${esc(s.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>비밀번호</span>
+        <input id="lpw" type="password" placeholder="학급 앱에서 쓰는 비밀번호" onkeydown="if(event.key==='Enter')doLogin()"></label>
+      <button class="btn block" onclick="doLogin()">시작하기</button>`;
+  }
+  view(`<div class="wrap">
+    <div class="hero"><div class="emoji">🌱</div><h1>${esc(I.title)}</h1>
+      <p class="sub">로그인하고 오늘 할 활동을 골라 주세요.</p></div>
+    <div class="card">${body}</div>
+    ${qrCard(I.url, '휴대폰·태블릿으로 들어와요')}
+    <p class="center"><button class="link" onclick="renderTeacherLogin()">선생님 로그인</button></p>
+  </div>`);
+}
+
+async function pickName(num){
+  const ok = await ask(`${studentName(num)} 맞나요?`, '네, 저예요', '아니요');
+  if (ok) loginWith(num, '');
+}
+function doLogin(){
+  const num = $('#lnum').value, pw = $('#lpw').value;
+  if (!num) return toast('번호와 이름을 골라 주세요.');
+  if (!pw) return toast('비밀번호를 넣어 주세요.');
+  loginWith(num, pw);
+}
+async function loginWith(num, pw){
+  const r = await run('studentLogin', num, pw).catch(() => null);
+  if (!r) return;
+  S.token = r.token; S.me = r.me; S.home = r;
+  renderHome();
+}
+function logout(){ S.token = S.me = S.home = S.st = null; S.answers = {}; S.text = ''; if (window.CR) CR.reset(); renderLogin(); }
+
+/* ───────── 학생: 홈 (켜진 앱만 보임) ───────── */
+async function goHome(refresh){
+  if (refresh) {
+    const h = await run('getStudentHome', S.token).catch(() => null);
+    if (h) S.home = Object.assign(S.home || {}, h);
+  }
+  renderHome();
+}
+function renderHome(){
+  const H = S.home, apps = H.apps || [];
+  const done = id => id === 'friend' ? !!(H.friend && H.friend.submitted) : !!(H.career && H.career.done && H.career.done[id]);
+  const card = a => {
+    const off = a.id === 'friend' && !(H.friend && H.friend.round);
+    return `<button class="appcard ${off ? 'off' : ''}" ${off ? 'disabled' : `onclick="openApp('${a.id}')"`}>
+      ${done(a.id) ? '<span class="done">✔ 완료</span>' : ''}
+      <span class="ic">${a.emoji}</span><b>${esc(a.name)}</b>
+      <small>${off ? '지금은 조사 기간이 아니에요' : esc(a.desc)}</small></button>`;
+  };
+  view(`<div class="wrap">
+    <div class="row" style="margin:8px 0 14px"><h2 style="margin:0">👋 ${esc(S.me.name)}, 반가워요!</h2><span class="spacer"></span>
+      <button class="btn gray sm" onclick="goHome(true)">🔄</button><button class="btn gray sm" onclick="logout()">로그아웃</button></div>
+    ${apps.length ? `<div class="apps">${apps.map(card).join('')}</div>`
+      : `<div class="card center"><div style="font-size:50px">🌙</div><h2>지금 열린 활동이 없어요</h2><p class="sub">선생님이 활동을 열면 여기에 나타나요.</p></div>`}
+  </div>`);
+}
+function openApp(id){
+  if (id === 'friend') return startFriend();
+  CR.open(id);   // CareerPage.html
+}
+
+/* ───────── 학생: 친구 지도 ───────── */
+function startFriend(){
+  const st = S.home.friend;
+  if (!st || !st.round) return toast('지금은 조사 기간이 아니에요.');
+  if (!st.questions.length) return toast('아직 질문이 준비되지 않았어요.');
+  S.st = st;
+  const d = draft.get('friend_' + st.round.id);
+  S.answers = d ? d.answers : JSON.parse(JSON.stringify(st.prev || {}));
+  S.text = d ? d.text : (st.prevText || '');
+  if (st.submitted && !d) return renderAlready();
+  S.step = 0; renderStart();
+}
+function saveFriendDraft(){ if (S.st && S.st.round) draft.set('friend_' + S.st.round.id, { answers: S.answers, text: S.text }); }
+
+function renderStart(){
+  view(`<div class="wrap"><div class="card center">
+    <div style="font-size:50px">🤝</div>
+    <h2>친구 지도</h2>
+    <p class="sub">${esc(S.st.round.name)} · 질문 ${S.st.questions.length}개에 답하면서 친구들을 떠올려 볼 거예요.<br>
+    정답은 없어요. 지금 내 마음 그대로 골라 주세요.<br>
+    고를 친구가 없으면 그냥 넘어가도 괜찮아요. 내 답은 선생님만 볼 수 있어요.</p>
+    <div class="row" style="margin-top:14px"><button class="btn gray" style="flex:1" onclick="renderHome()">처음으로</button>
+    <button class="btn" style="flex:2" onclick="go(0)">시작할게요</button></div>
+  </div></div>`);
+}
+function renderAlready(){
+  view(`<div class="wrap"><div class="card center">
+    <div style="font-size:50px">🎉</div>
+    <h2>${esc(S.me.name)}, 이미 제출했어요!</h2>
+    <p class="sub">조사 기간 동안에는 답을 고칠 수 있어요.</p>
+    <div class="row" style="margin-top:14px"><button class="btn gray" style="flex:1" onclick="renderHome()">처음으로</button>
+    <button class="btn" style="flex:1" onclick="go(0)">답 고치기</button></div>
+  </div></div>`);
+}
+
+function totalSteps(){ return S.st.questions.length + (S.st.textOn ? 1 : 0) + 1; }
+function go(i){
+  S.step = i;
+  const nq = S.st.questions.length;
+  if (i < nq) renderQuestion(i);
+  else if (S.st.textOn && i === nq) renderText();
+  else renderReview();
+}
+function renderQuestion(i, keep){
+  const q = S.st.questions[i];
+  const picks = S.answers[q.id] || [];
+  const mates = S.info.students.filter(s => s.num !== S.me.num);
+  const pct = Math.round(i / totalSteps() * 100);
+  view(`<div class="wrap">
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="card">
+      <span class="qno">질문 ${i + 1} / ${S.st.questions.length}</span>
+      <h2 style="margin-top:12px">${esc(q.text)}</h2>
+      ${q.hint ? `<p class="sub">${esc(q.hint)}</p>` : ''}
+      <div class="count">최대 ${q.max}명 · 지금 ${picks.length}명 골랐어요</div>
+      <div class="grid">${mates.map(s => {
+        const k = picks.indexOf(s.num);
+        return `<button class="chip ${k > -1 ? 'on' : ''}" onclick="togglePick('${esc(q.id)}','${esc(s.num)}')">
+          ${k > -1 ? `<span class="badge">${k + 1}</span>` : ''}<small>${esc(s.num)}번</small>${esc(s.name)}</button>`;
+      }).join('')}</div>
+    </div>
+  </div>
+  <div class="bottombar"><div class="in">
+    <button class="btn gray" onclick="${i === 0 ? 'renderStart()' : `go(${i - 1})`}">이전</button>
+    <button class="btn" onclick="nextFromQ(${i})">다음</button>
+  </div></div>`, keep);
+}
+function togglePick(qid, num){
+  const q = S.st.questions.find(x => x.id === qid);
+  const arr = S.answers[qid] = S.answers[qid] || [];
+  const k = arr.indexOf(num);
+  if (k > -1) arr.splice(k, 1);
+  else if (arr.length >= q.max) return toast(`최대 ${q.max}명까지 고를 수 있어요.`);
+  else arr.push(num);
+  saveFriendDraft();
+  renderQuestion(S.step, true);
+}
+async function nextFromQ(i){
+  const q = S.st.questions[i];
+  if (!(S.answers[q.id] || []).length) {
+    const ok = await ask('아무도 고르지 않고 넘어갈까요?', '넘어갈게요', '다시 고를게요');
+    if (!ok) return;
+  }
+  go(i + 1);
+}
+function renderText(){
+  const i = S.st.questions.length;
+  view(`<div class="wrap">
+    <div class="progress"><i style="width:${Math.round(i / totalSteps() * 100)}%"></i></div>
+    <div class="card">
+      <span class="qno">마음 이야기</span>
+      <h2 style="margin-top:12px">${esc(S.st.textQuestion)}</h2>
+      <p class="sub">🔒 이 이야기는 선생님만 볼 수 있어요.</p>
+      <textarea id="ttext" rows="6" maxlength="1000" placeholder="하고 싶은 말이 없으면 비워 두어도 돼요." oninput="S.text=this.value;saveFriendDraft()">${esc(S.text)}</textarea>
+    </div>
+  </div>
+  <div class="bottombar"><div class="in">
+    <button class="btn gray" onclick="go(${i - 1})">이전</button>
+    <button class="btn" onclick="go(${i + 1})">다음</button>
+  </div></div>`);
+}
+function renderReview(){
+  const qs = S.st.questions;
+  view(`<div class="wrap">
+    <div class="progress"><i style="width:95%"></i></div>
+    <div class="card">
+      <h2>마지막으로 확인해요 ✅</h2>
+      <p class="sub">고치고 싶은 질문은 <b>고치기</b>를 눌러 주세요.</p>
+      ${qs.map((q, k) => {
+        const p = S.answers[q.id] || [];
+        return `<div class="rv"><div class="row"><b style="flex:1">${k + 1}. ${esc(q.text)}</b>
+          <button class="btn ghost sm" onclick="go(${k})">고치기</button></div>
+          <div style="margin-top:6px">${p.length ? p.map(n => `<span class="tag pri">${esc(studentName(n))}</span>`).join('') : '<span class="tag gray">고르지 않았어요</span>'}</div></div>`;
+      }).join('')}
+      ${S.st.textOn ? `<div class="rv"><div class="row"><b style="flex:1">마음 이야기</b><button class="btn ghost sm" onclick="go(${qs.length})">고치기</button></div>
+        <div class="sub" style="margin-top:6px;white-space:pre-wrap">${S.text ? esc(S.text) : '쓰지 않았어요'}</div></div>` : ''}
+    </div>
+  </div>
+  <div class="bottombar"><div class="in">
+    <button class="btn gray" onclick="go(${S.step - 1})">이전</button>
+    <button class="btn" onclick="submitAll()">제출하기</button>
+  </div></div>`);
+}
+async function submitAll(){
+  const r = await run('submitSurvey', S.token, S.answers, S.text).catch(() => null);
+  if (!r) return;
+  draft.del('friend_' + S.st.round.id);
+  S.st.submitted = true; S.st.prev = JSON.parse(JSON.stringify(S.answers)); S.st.prevText = S.text;
+  view(`<div class="wrap"><div class="card center">
+    <div style="font-size:60px">🌈</div>
+    <h2>고마워요, ${esc(S.me.name)}!</h2>
+    <p class="sub">너의 마음이 선생님께 잘 전달되었어요.<br>오늘도 친구에게 따뜻한 말 한마디 건네 볼까요?</p>
+    <button class="btn block" onclick="renderHome()">처음으로</button>
+  </div></div>`);
+}
+
+/* ───────── 교사: 로그인 (비밀번호만) ───────── */
+function renderTeacherLogin(){
+  view(`<div class="wrap"><div class="hero"><div class="emoji">🧑‍🏫</div><h1>선생님 로그인</h1>
+      <p class="sub">처음 비밀번호는 1234예요. 로그인하면 바로 새 비밀번호로 바꿔요.</p></div>
+    <div class="card">
+      <label class="field"><span>교사 비밀번호</span><input id="tpw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doTeacher()"></label>
+      <button class="btn block" onclick="doTeacher()">들어가기</button>
+    </div>
+    <p class="center"><button class="link" onclick="renderLogin()">학생 화면으로</button></p></div>`);
+  setTimeout(() => $('#tpw') && $('#tpw').focus(), 50);
+}
+async function doTeacher(){
+  const pw = $('#tpw').value;
+  if (!pw) return toast('비밀번호를 넣어 주세요.');
+  const r = await run('teacherLogin', pw).catch(() => null);
+  if (!r) return;
+  S.t = r.token; S.tOld = pw;
+  if (r.mustChange) return renderPwChange(true);
+  tgo('apps');
+}
+
+function renderPwChange(first){
+  const body = `
+    <div class="hero"><div class="emoji">🔑</div><h1>${first ? '새 비밀번호를 정해 주세요' : '교사 비밀번호 바꾸기'}</h1>
+      <p class="sub">${first ? '처음 비밀번호(1234)는 학생들도 알 수 있어요. 나만 아는 비밀번호로 바꿔야 다음 화면으로 갈 수 있어요.' : '바꾸면 다른 기기에 로그인된 교사 화면은 다시 로그인해야 해요.'}</p></div>
+    <div class="card">
+      ${first ? '' : `<label class="field"><span>지금 비밀번호</span><input id="pw0" type="password" autocomplete="current-password"></label>`}
+      <label class="field"><span>새 비밀번호 (4글자 이상)</span><input id="pw1" type="password" autocomplete="new-password"></label>
+      <label class="field"><span>새 비밀번호 한 번 더</span><input id="pw2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doPwChange(${first})"></label>
+      <button class="btn block" onclick="doPwChange(${first})">비밀번호 바꾸기</button>
+    </div>`;
+  view(first ? `<div class="wrap">${body}<p class="center"><button class="link" onclick="S.t=null;renderLogin()">나가기</button></p></div>`
+             : `<div class="wrap wide">${tnav('pw')}<div style="max-width:520px;margin:0 auto">${body}</div></div>`);
+}
+async function doPwChange(first){
+  const old = first ? S.tOld : $('#pw0').value, a = $('#pw1').value, b = $('#pw2').value;
+  if (!first && !old) return toast('지금 비밀번호를 넣어 주세요.');
+  if (a.length < 4) return toast('새 비밀번호는 4글자 이상으로 정해 주세요.');
+  if (a !== b) return toast('새 비밀번호 두 칸이 서로 달라요.');
+  const r = await run('changeTeacherPassword', S.t, old, a).catch(() => null);
+  if (!r) return;
+  S.t = r.token; S.tOld = null;
+  toast('비밀번호를 바꿨어요. 다음부터 새 비밀번호로 로그인해요.');
+  tgo('apps');
+}
+
+/* ───────── 교사: 위쪽 메뉴 ───────── */
+function tnav(cur){
+  const items = [['apps','🟢 앱 켜기·끄기'],['friend','🤝 친구 지도'],['career','🧭 진로 현황'],['pdf','📄 포트폴리오 PDF'],['pw','🔑 비밀번호']];
+  return `<div class="tnav noprint"><span class="tt">🧑‍🏫 선생님</span>
+    ${items.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" onclick="tgo('${k}')">${l}</button>`).join('')}
+    <span class="spacer"></span><button onclick="S.t=null;S.dash=null;CR.reset();renderLogin()">로그아웃</button></div>`;
+}
+function tgo(k){
+  S.tmode = k;
+  if (k === 'apps') loadTeacherHome();
+  else if (k === 'friend') loadDash();
+  else if (k === 'career') { CR.T = null; CR.teacherDash(); }
+  else if (k === 'pdf') { CR.T = null; CR.teacherPdf(); }
+  else renderPwChange(false);
+}
+
+/* ───────── 교사: 앱 켜기·끄기 ───────── */
+async function loadTeacherHome(){
+  const h = await run('getTeacherHome', S.t).catch(() => null);
+  if (!h) return;
+  S.thome = h;
+  S.appSel = {}; h.apps.forEach(a => S.appSel[a.id] = a.on);
+  renderApps();
+}
+function renderApps(){
+  const H = S.thome, onCount = H.apps.filter(a => a.on).length;
+  view(`<div class="wrap wide">${tnav('apps')}
+    ${H.error ? `<div class="error" style="margin-bottom:14px">⚠️ ${esc(H.error)}</div>` : ''}
+    <div class="card" style="${H.error ? 'border:2px solid var(--bad)' : ''}">
+      <h2 style="margin-top:0">🔗 학생 명단 연결</h2>
+      <p class="sub" style="margin-top:0">학급 운영 앱의 <b>스프레드시트</b>를 열고, 브라우저 주소창의 주소(<code>docs.google.com/spreadsheets/d/…</code>)를 그대로 붙여 넣어 주세요. 웹앱 주소(<code>script.google.com</code>)는 안 돼요.</p>
+      <div class="row">
+        <input id="csurl" class="mini" style="flex:3;min-width:240px" placeholder="https://docs.google.com/spreadsheets/d/…/edit" value="${esc(H.classSheet)}">
+        <input id="cstab" class="mini" style="flex:1;min-width:100px" placeholder="학생명단" value="${esc(H.classTab)}" title="명단이 있는 탭 이름">
+        <button class="btn sm" onclick="saveClassSheet()">연결 확인·저장</button>
+      </div>
+      <p class="sub" style="margin-bottom:0">${H.error ? '아직 연결되지 않았어요.' : `✅ 학생 ${H.studentCount}명과 연결되어 있어요.`} 오른쪽 칸은 명단이 있는 탭 이름이에요.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>학생</span><b>${H.studentCount}명</b></div>
+      <div class="stat"><span>학생에게 보이는 앱</span><b>${onCount} / ${H.apps.length}개</b></div>
+      <div class="stat"><span>친구 지도 조사</span><b style="font-size:18px">${H.round ? '🟢 ' + esc(H.round.name) : '⚪ 진행중 회차 없음'}</b></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px"><h2 style="margin:0">학생에게 보일 앱</h2><span class="spacer"></span>
+        <button class="btn green sm" onclick="setApps('all')">✅ 전체 켜기</button>
+        <button class="btn red sm" onclick="setApps('none')">⛔ 전체 끄기</button>
+        <button class="btn sm" onclick="setApps('sel')">☑️ 선택한 앱만 켜기</button></div>
+      <p class="sub" style="margin-top:0">스위치를 누르면 바로 바뀌어요. 여러 개를 한 번에 바꾸려면 왼쪽 칸을 체크하고 <b>선택한 앱만 켜기</b>를 누르세요. 체크하지 않은 앱은 꺼져요.</p>
+      <div class="applist">${H.apps.map(a => `
+        <div class="approw ${a.on ? 'on' : ''}">
+          <input type="checkbox" ${S.appSel[a.id] ? 'checked' : ''} onchange="S.appSel['${a.id}']=this.checked" title="선택">
+          <span class="ic">${a.emoji}</span>
+          <div style="flex:1"><b style="font-size:17px">${esc(a.name)}</b><br><small class="sub">${esc(a.desc)}${a.id === 'friend' ? ' · [친구 지도] 메뉴에서 조사 회차도 진행중이어야 해요' : ''}</small></div>
+          <span class="pill ${a.on ? 'on' : 'off'}">${a.on ? '학생에게 보임' : '꺼짐'}</span>
+          <button class="switch ${a.on ? 'on' : ''}" onclick="toggleApp('${a.id}',${!a.on})" aria-label="${esc(a.name)} 켜기/끄기"></button>
+        </div>`).join('')}</div>
+    </div>
+    ${qrCard(H.url, '학생 접속 QR · 칠판 화면에 크게 띄워 주세요')}
+    <div class="card">
+      <h2>학급 정보</h2>
+      <p class="sub" style="margin-top:0">포트폴리오와 이관 PDF에 들어가요.</p>
+      <div class="row">
+        <label style="flex:1">학년도<input id="cy" class="mini" value="${esc(H.year)}"></label>
+        <label style="flex:1">학년<input id="cg" class="mini" value="${esc(H.grade)}"></label>
+        <label style="flex:1">반<input id="cc" class="mini" value="${esc(H.cls)}"></label>
+        <button class="btn sm" style="align-self:flex-end" onclick="saveClassInfo()">저장</button>
+      </div>
+      <p class="sub"><a href="${esc(H.sheetUrl)}" target="_blank">📄 스프레드시트 열기</a> · 문항, 해석, 직업 목록은 시트에서 고칠 수 있어요.</p>
+    </div>
+  </div>`, true);
+}
+async function toggleApp(id, on){
+  const apps = await run('setActiveApps', S.t, { [id]: on }).catch(() => null);
+  if (!apps) return;
+  S.thome.apps = apps; S.appSel[id] = on; renderApps();
+  toast(on ? '학생 화면에 나타나요.' : '학생 화면에서 사라졌어요.');
+}
+async function setApps(mode){
+  const map = {};
+  S.thome.apps.forEach(a => map[a.id] = mode === 'all' ? true : mode === 'none' ? false : !!S.appSel[a.id]);
+  const n = Object.values(map).filter(Boolean).length;
+  const msg = mode === 'all' ? '모든 앱을 켤까요?' : mode === 'none' ? '모든 앱을 끌까요? 학생 화면에 아무것도 보이지 않아요.' : `체크한 앱 ${n}개만 켜고 나머지는 끌까요?`;
+  if (!(await ask(msg, '네', '취소'))) return;
+  const apps = await run('setActiveApps', S.t, map).catch(() => null);
+  if (!apps) return;
+  S.thome.apps = apps; apps.forEach(a => S.appSel[a.id] = a.on); renderApps();
+  toast('앱 설정을 바꿨어요. 학생은 🔄를 누르거나 다시 로그인하면 보여요.');
+}
+async function saveClassSheet(){
+  const url = $('#csurl').value.trim();
+  if (/script\.google\.com/.test(url)) return toast('웹앱 주소예요. 학급 운영 앱의 스프레드시트 주소를 넣어 주세요.');
+  const h = await run('setClassSheet', S.t, url, $('#cstab').value).catch(() => null);
+  if (h) { S.thome = h; S.info && (S.info.error = ''); renderApps(); toast(`학생 ${h.studentCount}명과 연결했어요.`); call('getAppInfo').then(i => S.info = i).catch(() => {}); }
+}
+async function saveClassInfo(){
+  const h = await run('setClassInfo', S.t, $('#cy').value, $('#cg').value, $('#cc').value).catch(() => null);
+  if (h) { S.thome = h; renderApps(); toast('학급 정보를 저장했어요.'); }
+}
+
+/* ───────── 교사: 친구 지도 ───────── */
+async function loadDash(){
+  const d = await run('getDashboard', S.t).catch(() => null);
+  if (!d) return;
+  S.dash = d;
+  if (!S.roundId || !d.rounds.some(r => r.id === S.roundId)) {
+    const open = d.rounds.find(r => r.status === '진행중');
+    S.roundId = open ? open.id : (d.rounds.length ? d.rounds[d.rounds.length - 1].id : null);
+  }
+  S.pos = {}; S.sel = null;
+  renderDash();
+}
+
+/* 분석 계산 */
+function analyze(rid, qf){
+  const D = S.dash, st = D.students, n = st.length, idx = {};
+  st.forEach((s, i) => idx[s.num] = i);
+  const W = st.map(() => new Array(n).fill(0));
+  const recvQ = st.map(() => ({}));
+  D.nom.forEach(([r, from, q, to]) => {
+    if (r !== rid) return;
+    const a = idx[from], b = idx[to];
+    if (a == null || b == null || a === b) return;
+    recvQ[b][q] = (recvQ[b][q] || 0) + 1;
+    if (qf !== 'all' && q !== qf) return;
+    W[a][b]++;
+  });
+  const submitted = new Set(D.sub.filter(x => x.round === rid).map(x => x.num));
+  const rows = st.map((s, i) => {
+    const r = { s, i, recv:0, give:0, mutual:0, total:0, inFrom:[], outTo:[], mut:[], recvQ:recvQ[i], submitted:submitted.has(s.num) };
+    for (let j = 0; j < n; j++) {
+      if (W[j][i]) { r.recv++; r.total += W[j][i]; r.inFrom.push(j); }
+      if (W[i][j]) { r.give++; r.outTo.push(j); }
+      if (W[i][j] && W[j][i]) { r.mutual++; r.mut.push(j); }
+    }
+    return r;
+  });
+  const avg = rows.reduce((a, r) => a + r.recv, 0) / (n || 1);
+  const sd = Math.sqrt(rows.reduce((a, r) => a + (r.recv - avg) ** 2, 0) / (n || 1));
+  const enough = submitted.size >= Math.max(3, Math.ceil(n * 0.5));
+  rows.forEach(r => {
+    r.tags = [];
+    if (enough) {
+      if (r.recv === 0) r.tags.push(['관심 필요', 'red']);
+      else if (r.mutual === 0) r.tags.push(['상호 지명 없음', 'orange']);
+      if (sd > 0 && r.recv >= avg + 1.5 * sd) r.tags.push(['연결 많음', 'blue']);
+    }
+    if (!r.submitted) r.tags.push(['미제출', 'gray']);
+  });
+  let pairs = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (W[i][j] && W[j][i]) pairs++;
+  return { rows, W, n, avg, sd, pairs, subCount:submitted.size, enough };
+}
+function prevRoundId(){
+  const rs = S.dash.rounds, k = rs.findIndex(r => r.id === S.roundId);
+  return k > 0 ? rs[k - 1].id : null;
+}
+
+function renderDash(){
+  const D = S.dash;
+  const tabs = [['status','📋 제출 현황'],['graph','🕸️ 관계도'],['table','📊 학생별 분석'],['text','💬 마음 이야기'],['round','🗓️ 조사 회차']];
+  let content = '';
+  if (!S.roundId && S.tab !== 'round') content = `<div class="notice">조사 회차가 없어요. [조사 회차] 탭에서 만들어 주세요.</div>`;
+  else if (S.tab === 'status') content = tabStatus();
+  else if (S.tab === 'graph') content = tabGraph();
+  else if (S.tab === 'table') content = tabTable();
+  else if (S.tab === 'text') content = tabText();
+  else content = tabRound();
+
+  view(`<div class="wrap wide">${tnav('friend')}
+    <div class="topbar">
+      <h1>🤝 교우관계 분석</h1><span class="spacer"></span>
+      <span class="ctrl">회차 <select onchange="S.roundId=this.value;S.pos={};S.sel=null;renderDash()">
+        ${D.rounds.map(r => `<option value="${esc(r.id)}" ${r.id === S.roundId ? 'selected' : ''}>${esc(r.name)}${r.status === '진행중' ? ' (진행중)' : ''}</option>`).join('')}
+      </select></span>
+      <button class="btn gray sm" onclick="loadDash()">🔄 새로고침</button>
+      <a class="btn gray sm" href="${esc(D.sheetUrl)}" target="_blank" style="text-decoration:none">📄 시트 열기</a>
+    </div>
+    <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" onclick="S.tab='${k}';renderDash()">${l}</button>`).join('')}</div>
+    ${content}
+  </div>`, true);
+  if (S.tab === 'graph' && S.roundId) drawGraph();
+}
+
+function tabStatus(){
+  const D = S.dash, n = D.students.length;
+  const subs = {}; D.sub.filter(x => x.round === S.roundId).forEach(x => subs[x.num] = x);
+  const c = Object.keys(subs).filter(k => D.students.some(s => s.num === k)).length;
+  return `<div class="stats">
+      <div class="stat"><span>제출</span><b>${c} / ${n}명</b></div>
+      <div class="stat"><span>제출률</span><b>${n ? Math.round(c / n * 100) : 0}%</b></div>
+      <div class="stat"><span>질문 수(사용 중)</span><b>${D.questions.filter(q => q.active).length}개</b></div>
+    </div>
+    <div class="card"><div class="progress"><i style="width:${n ? c / n * 100 : 0}%"></i></div>
+      <div class="subgrid">${D.students.map(s => {
+        const x = subs[s.num];
+        return `<div class="sc ${x ? 'done' : 'not'}">${esc(s.num)}. ${esc(s.name)}<small>${x ? '✔ ' + esc(x.time) : '아직 안 냈어요'}</small></div>`;
+      }).join('')}</div>
+    </div>`;
+}
+
+function tabGraph(){
+  const D = S.dash, A = analyze(S.roundId, S.qf);
+  const worry = A.rows.filter(r => r.tags.some(t => t[0] === '관심 필요'));
+  return `<div class="stats">
+      <div class="stat"><span>제출 학생</span><b>${A.subCount}명</b></div>
+      <div class="stat"><span>평균 받은 지명</span><b>${A.avg.toFixed(1)}명</b></div>
+      <div class="stat"><span>상호 지명 짝</span><b>${A.pairs}쌍</b></div>
+      <div class="stat"><span>관심 필요</span><b style="color:var(--bad)">${A.enough ? worry.length + '명' : '-'}</b></div>
+    </div>
+    <div class="card">
+      <div class="row ctrl noprint">
+        <select onchange="S.qf=this.value;S.pos={};S.sel=null;renderDash()">
+          <option value="all">전체 질문 합치기</option>
+          ${D.questions.map(q => `<option value="${esc(q.id)}" ${S.qf === q.id ? 'selected' : ''}>Q${esc(q.id)}. ${esc(q.text)}</option>`).join('')}
+        </select>
+        <label><input type="checkbox" ${S.mutualOnly ? 'checked' : ''} onchange="S.mutualOnly=this.checked;drawGraph()"> 상호 지명만 보기</label>
+        <span class="spacer"></span>
+        <button class="btn gray sm" onclick="S.pos={};drawGraph()">🔀 다시 배치</button>
+        <button class="btn gray sm" onclick="window.print()">🖨️ 인쇄</button>
+      </div>
+      <div class="graphbox" style="margin-top:12px">
+        <div><svg class="graph" id="g" viewBox="0 0 900 620"></svg>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--boy)"></i>남학생</span>
+            <span><i class="dot" style="background:var(--girl)"></i>여학생</span>
+            <span><i class="lineic"></i>서로 지명</span>
+            <span><i class="lineic one"></i>한쪽 지명(→ 방향)</span>
+            <span><i class="dot" style="background:#fff;border:3px solid var(--bad)"></i>받은 지명 없음</span>
+            <span>원 크기 = 받은 지명 수 · 학생을 끌어서 옮길 수 있어요</span>
+          </div></div>
+        <div class="info" id="ginfo"></div>
+      </div>
+    </div>
+    ${!A.enough ? `<div class="notice">제출한 학생이 절반을 넘으면 '관심 필요' 같은 참고 표시가 나타나요.</div>` : ''}`;
+}
+
+function tabTable(){
+  const D = S.dash, A = analyze(S.roundId, 'all');
+  const pid = prevRoundId();
+  const P = pid ? analyze(pid, 'all') : null;
+  const hasPrev = P && P.subCount > 0;
+  const rows = A.rows.slice();
+  const key = S.sortKey, dir = S.sortDir;
+  const val = r => key === 'num' ? (parseFloat(r.s.num) || 0) : key === 'name' ? r.s.name : key.startsWith('q:') ? (r.recvQ[key.slice(2)] || 0) : r[key];
+  rows.sort((a, b) => { const x = val(a), y = val(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+  const th = (k, l) => `<th onclick="sortBy('${k}')">${l}${S.sortKey === k ? (S.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  return `<div class="card">
+    <div class="row noprint" style="margin-bottom:10px">
+      <span class="sub">숫자는 <b>지명한 학생 수</b>예요. 제목을 누르면 정렬돼요. 표시는 참고용이며, 관찰·상담과 함께 판단해 주세요.</span>
+      <span class="spacer"></span>
+      <button class="btn ghost sm" onclick="doExport()">📤 분석 시트로 저장</button>
+    </div>
+    <div class="tblwrap"><table class="t"><thead><tr>
+      ${th('num','번호')}${th('name','이름')}
+      ${D.questions.map(q => `<th onclick="sortBy('q:${esc(q.id)}')" title="${esc(q.text)}">Q${esc(q.id)}${S.sortKey === 'q:' + q.id ? (S.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}
+      ${th('recv','받은 지명')}${th('give','준 지명')}${th('mutual','상호')}
+      ${hasPrev ? '<th>지난 회차 대비</th>' : ''}<th>참고 표시</th>
+    </tr></thead><tbody>
+    ${rows.map(r => {
+      let diff = '';
+      if (hasPrev) { const d = r.recv - P.rows[r.i].recv; diff = `<td>${d > 0 ? `<span class="up">▲${d}</span>` : d < 0 ? `<span class="down">▼${-d}</span>` : '-'}</td>`; }
+      return `<tr><td>${esc(r.s.num)}</td><td class="l"><b>${esc(r.s.name)}</b></td>
+        ${D.questions.map(q => `<td>${r.recvQ[q.id] || ''}</td>`).join('')}
+        <td><b>${r.recv}</b></td><td>${r.give}</td><td>${r.mutual}</td>${diff}
+        <td class="l">${r.tags.map(t => `<span class="tag ${t[1]}">${t[0]}</span>`).join('')}</td></tr>`;
+    }).join('')}
+    </tbody></table></div>
+  </div>
+  <div class="card sub" style="line-height:1.7">
+    <b>참고 표시 기준</b><br>
+    <span class="tag red">관심 필요</span> 이번 회차에서 어떤 질문에서도 지명을 받지 못한 학생<br>
+    <span class="tag orange">상호 지명 없음</span> 지명은 받았지만 서로 지명한 친구가 없는 학생<br>
+    <span class="tag blue">연결 많음</span> 받은 지명이 반 평균보다 크게 많은 학생 (평균 + 1.5 표준편차 이상)
+  </div>`;
+}
+function sortBy(k){ if (S.sortKey === k) S.sortDir *= -1; else { S.sortKey = k; S.sortDir = (k === 'num' || k === 'name') ? 1 : -1; } renderDash(); }
+async function doExport(){
+  const url = await run('exportAnalysis', S.t, S.roundId).catch(() => null);
+  if (url) { toast('분석 시트를 저장했어요.'); window.open(url, '_blank'); }
+}
+
+function tabText(){
+  const list = S.dash.sub.filter(x => x.round === S.roundId && String(x.text).trim());
+  return `<div class="card">
+    <p class="sub">🔒 학생들에게는 보이지 않아요. 상담이 필요한 내용이 있는지 살펴봐 주세요.</p>
+    ${list.length ? list.map(x => `<div class="txt"><b>${esc(x.num)}번 ${esc(x.name)}</b> <span class="sub" style="font-size:12px">${esc(x.time)}</span><br>${esc(x.text)}</div>`).join('')
+      : '<div class="sub center" style="padding:30px">아직 남긴 이야기가 없어요.</div>'}
+  </div>`;
+}
+
+function tabRound(){
+  const D = S.dash;
+  return `<div class="card">
+    <h2>조사 회차</h2>
+    <p class="sub">학기초, 학기 중간처럼 여러 번 조사하면 관계 변화를 비교할 수 있어요. 진행중인 회차는 하나만 둘 수 있어요.<br>
+    학생 화면에 보이려면 [🟢 앱 켜기·끄기]에서 친구 지도도 켜져 있어야 해요.</p>
+    <div class="tblwrap" style="max-height:none"><table class="t"><thead><tr><th>회차</th><th>상태</th><th>만든 날</th><th>제출</th><th></th></tr></thead><tbody>
+    ${D.rounds.map(r => {
+      const c = new Set(D.sub.filter(x => x.round === r.id).map(x => x.num)).size;
+      const on = r.status === '진행중';
+      return `<tr><td class="l"><b>${esc(r.name)}</b></td>
+        <td><span class="pill ${on ? 'on' : 'off'}">${on ? '진행중' : '마감'}</span></td>
+        <td>${esc(String(r.created).split(' ')[0])}</td><td>${c}명</td>
+        <td>${on ? `<button class="btn gray sm" onclick="setRound('${esc(r.id)}','마감')">마감하기</button>`
+                 : `<button class="btn sm" onclick="setRound('${esc(r.id)}','진행중')">진행 시작</button>`}</td></tr>`;
+    }).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:14px">
+      <input id="rname" placeholder="새 회차 이름 (예: 2학기 조사)" style="flex:1;padding:12px;border:2px solid var(--line);border-radius:12px">
+      <button class="btn" onclick="newRound()">➕ 회차 만들기</button>
+    </div>
+  </div>
+  <div class="card sub" style="line-height:1.7">
+    질문은 스프레드시트의 <b>[질문]</b> 시트에서 고치거나 추가할 수 있어요. '사용'을 N으로 바꾸면 학생 화면에서 빠져요.<br>
+    학생 명단은 학급 운영 웹 앱 시트에서 바로 불러와요. 명단을 바꾼 뒤 5분 안에 반영이 안 되면 스프레드시트 메뉴의 <b>학생 명단 다시 불러오기</b>를 눌러 주세요.
+  </div>`;
+}
+async function setRound(id, status){
+  if (status === '진행중' && !(await ask('이 회차를 시작할까요? 다른 진행중 회차는 마감돼요.', '시작', '취소'))) return;
+  const rs = await run('setRoundStatus', S.t, id, status).catch(() => null);
+  if (rs) { S.dash.rounds = rs; if (status === '진행중') S.roundId = id; renderDash(); toast(status === '진행중' ? '조사를 시작했어요.' : '조사를 마감했어요.'); }
+}
+async function newRound(){
+  const rs = await run('createRound', S.t, $('#rname').value).catch(() => null);
+  if (rs) { S.dash.rounds = rs; renderDash(); toast('새 회차를 만들었어요. [진행 시작]을 눌러 주세요.'); }
+}
+
+/* 관계도 그리기 */
+const GW = 900, GH = 620;
+function layoutKey(){ return S.roundId + '|' + S.qf; }
+function computeLayout(A){
+  const n = A.n;
+  const P = A.rows.map((r, i) => ({ x: GW / 2 + Math.cos(2 * Math.PI * i / n) * 250, y: GH / 2 + Math.sin(2 * Math.PI * i / n) * 220, vx: 0, vy: 0 }));
+  const E = [];
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (A.W[i][j] && (i < j || !A.W[j][i])) E.push([i, j, A.W[i][j] && A.W[j][i]]);
+  const IT = 400;
+  for (let it = 0; it < IT; it++) {
+    const k = 1 - it / IT;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let dx = P[i].x - P[j].x, dy = P[i].y - P[j].y;
+      const d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2), f = 3200 / d2;
+      dx /= d; dy /= d;
+      P[i].vx += dx * f; P[i].vy += dy * f; P[j].vx -= dx * f; P[j].vy -= dy * f;
+    }
+    E.forEach(([a, b, m]) => {
+      let dx = P[b].x - P[a].x, dy = P[b].y - P[a].y;
+      const d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - 105) * (m ? 0.045 : 0.02);
+      dx /= d; dy /= d;
+      P[a].vx += dx * f; P[a].vy += dy * f; P[b].vx -= dx * f; P[b].vy -= dy * f;
+    });
+    P.forEach(p => {
+      p.vx += (GW / 2 - p.x) * 0.008; p.vy += (GH / 2 - p.y) * 0.01;
+      p.x += Math.max(-18, Math.min(18, p.vx)) * k; p.y += Math.max(-18, Math.min(18, p.vy)) * k;
+      p.vx *= 0.5; p.vy *= 0.5;
+      p.x = Math.max(40, Math.min(GW - 40, p.x)); p.y = Math.max(40, Math.min(GH - 40, p.y));
+    });
+  }
+  return P.map(p => ({ x: p.x, y: p.y }));
+}
+function drawGraph(){
+  const svg = $('#g'); if (!svg) return;
+  const A = analyze(S.roundId, S.qf), n = A.n;
+  if (!n) { svg.innerHTML = ''; return; }
+  if (!S.pos[layoutKey()]) S.pos[layoutKey()] = computeLayout(A);
+  const P = S.pos[layoutKey()];
+  const R = i => Math.min(34, 15 + A.rows[i].recv * 2.2);
+  const sel = S.sel;
+  const linked = new Set();
+  if (sel != null) { linked.add(sel); A.rows[sel].inFrom.forEach(j => linked.add(j)); A.rows[sel].outTo.forEach(j => linked.add(j)); }
+  const dim = i => sel != null && !linked.has(i);
+
+  let edges = '';
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    if (!A.W[i][j]) continue;
+    const mutual = !!A.W[j][i];
+    if (mutual && i > j) continue;
+    if (!mutual && S.mutualOnly) continue;
+    const hot = sel != null && (i === sel || j === sel);
+    const faded = sel != null && !hot;
+    let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y; const d = Math.sqrt(dx * dx + dy * dy) || 1; dx /= d; dy /= d;
+    const x1 = P[i].x + dx * R(i), y1 = P[i].y + dy * R(i);
+    const x2 = P[j].x - dx * (R(j) + (mutual ? 0 : 5)), y2 = P[j].y - dy * (R(j) + (mutual ? 0 : 5));
+    const w = mutual ? 2.5 + Math.min(3, (A.W[i][j] + A.W[j][i]) * 0.4) : 1.2 + Math.min(2, A.W[i][j] * 0.4);
+    const color = mutual ? (hot ? '#0a8f86' : '#12b3a8') : (hot ? '#4f7cff' : '#b6c0cf');
+    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" opacity="${faded ? 0.12 : 0.9}" ${mutual ? '' : `marker-end="url(#${hot ? 'ah' : 'a'})"`}/>`;
+  }
+  let nodes = '';
+  A.rows.forEach((r, i) => {
+    const g = r.s.gender, fill = g === '남' ? 'var(--boy)' : g === '여' ? 'var(--girl)' : 'var(--none)';
+    const worry = r.tags.some(t => t[0] === '관심 필요');
+    const stroke = i === sel ? '#1f2a37' : worry ? '#e5484d' : '#fff';
+    const label = r.s.name.length > 4 ? r.s.name.slice(0, 4) : r.s.name;
+    nodes += `<g opacity="${dim(i) ? 0.25 : 1}">
+      <circle data-i="${i}" cx="${P[i].x}" cy="${P[i].y}" r="${R(i)}" fill="${fill}" stroke="${stroke}" stroke-width="${i === sel || worry ? 3.5 : 2}" ${r.submitted ? '' : 'stroke-dasharray="4 3"'}/>
+      <text x="${P[i].x}" y="${P[i].y + 4}" text-anchor="middle">${esc(label)}</text></g>`;
+  });
+  svg.innerHTML = `<defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b6c0cf"/></marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4f7cff"/></marker>
+    </defs><rect width="${GW}" height="${GH}" fill="transparent" data-bg="1"/>${edges}${nodes}`;
+  bindDrag(svg, P);
+  renderInfo(A);
+}
+function bindDrag(svg, P){
+  let drag = null;
+  const pt = e => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) * GW / r.width, y: (e.clientY - r.top) * GH / r.height }; };
+  svg.onpointerdown = e => {
+    const i = e.target.getAttribute('data-i');
+    if (i == null) { if (e.target.getAttribute('data-bg')) { S.sel = null; drawGraph(); } return; }
+    drag = { i: +i, moved: false, start: pt(e) };
+    svg.setPointerCapture(e.pointerId);
+  };
+  svg.onpointermove = e => {
+    if (!drag) return;
+    const p = pt(e);
+    if (!drag.moved && Math.hypot(p.x - drag.start.x, p.y - drag.start.y) < 4) return;
+    drag.moved = true;
+    P[drag.i].x = Math.max(20, Math.min(GW - 20, p.x)); P[drag.i].y = Math.max(20, Math.min(GH - 20, p.y));
+    drawGraph();
+  };
+  svg.onpointerup = () => {
+    if (drag && !drag.moved) { S.sel = S.sel === drag.i ? null : drag.i; drawGraph(); }
+    drag = null;
+  };
+}
+function renderInfo(A){
+  const box = $('#ginfo'); if (!box) return;
+  const nm = js => js.length ? js.map(j => `<span class="tag pri">${esc(A.rows[j].s.name)}</span>`).join('') : '<span class="sub">없음</span>';
+  if (S.sel == null) {
+    const worry = A.rows.filter(r => r.tags.some(t => t[0] === '관심 필요'));
+    const noMut = A.rows.filter(r => r.tags.some(t => t[0] === '상호 지명 없음'));
+    const top = A.rows.slice().sort((a, b) => b.recv - a.recv).slice(0, 3).filter(r => r.recv > 0);
+    box.innerHTML = `<div class="card" style="box-shadow:none;border:1px solid var(--line)">
+      <h3>살펴보기</h3><p class="sub">학생을 누르면 누구와 연결되어 있는지 자세히 볼 수 있어요.</p>
+      ${A.enough ? `<p><b>관심 필요</b><br>${worry.length ? worry.map(r => `<span class="tag red">${esc(r.s.name)}</span>`).join('') : '<span class="sub">없음</span>'}</p>
+      <p><b>상호 지명 없음</b><br>${noMut.length ? noMut.map(r => `<span class="tag orange">${esc(r.s.name)}</span>`).join('') : '<span class="sub">없음</span>'}</p>` : ''}
+      <p><b>지명을 많이 받은 학생</b><br>${top.length ? top.map(r => `<span class="tag blue">${esc(r.s.name)} ${r.recv}</span>`).join('') : '<span class="sub">-</span>'}</p>
+      <p class="sub" style="font-size:13px">점선 테두리 = 아직 제출하지 않은 학생</p></div>`;
+    return;
+  }
+  const r = A.rows[S.sel], D = S.dash;
+  box.innerHTML = `<div class="card" style="box-shadow:none;border:1px solid var(--line)">
+    <h3>${esc(r.s.num)}번 ${esc(r.s.name)}</h3>
+    <div>${r.tags.map(t => `<span class="tag ${t[1]}">${t[0]}</span>`).join('') || '<span class="tag green">제출</span>'}</div>
+    <div class="names" style="margin-top:10px">
+      <p><b>💚 서로 지명 (${r.mutual})</b><br>${nm(r.mut)}</p>
+      <p><b>⬅️ 나를 지명한 친구 (${r.recv})</b><br>${nm(r.inFrom)}</p>
+      <p><b>➡️ 내가 지명한 친구 (${r.give})</b><br>${nm(r.outTo)}</p>
+      <p><b>질문별 받은 지명</b><br>${D.questions.map(q => `<span class="sub" style="font-size:13px">Q${esc(q.id)} ${r.recvQ[q.id] || 0}명</span>`).join(' · ')}</p>
+    </div>
+    <button class="btn gray sm" onclick="S.sel=null;drawGraph()">선택 해제</button></div>`;
+}
+</script>
+<script>
+/* ═══════════ 깃허브 화면 v2: CareerPage 불러오기 + '우리 반' 안에서 바로 열기 ═══════════ */
+async function loadCareerPage(){
+  const html = await call('careerPageHtml');
+  const box = document.createElement('div'); box.innerHTML = html;
+  box.querySelectorAll('style').forEach(st => document.head.appendChild(st));
+  box.querySelectorAll('script').forEach(sc => { const n = document.createElement('script'); n.textContent = sc.textContent; document.body.appendChild(n); });
+}
+function embedRelogin(){
+  try { localStorage.removeItem('career_tok'); } catch (e) { }
+  /* 앱스 스크립트 화면은 여러 겹 틀 안에 있어서 위쪽 창 모두에게 알려요 (비밀 내용 없음) */
+  let w = window, sent = false;
+  while (w !== w.parent) { w = w.parent; try { w.postMessage({ type: 'career-relogin' }, '*'); sent = true; } catch (e) { } }
+  if (!sent) view(`<div class="wrap"><div class="card center"><h2>다시 들어와 주세요</h2><p class="sub">우리 반 앱의 진로탐험 메뉴에서 다시 눌러 주세요.</p></div></div>`);
+}
+const APP_TEACHER = { 't-friend': 'friend', 't-career': 'career', 't-pdf': 'pdf' };
+function embedOpen(){
+  const id = EMBED.app;
+  if (APP_TEACHER[id]) return tgo(APP_TEACHER[id]);
+  renderHome();
+}
+async function embedStart(){
+  loading(true);
+  try {
+    const pageP = loadCareerPage();
+    const infoP = call('getAppInfo').then(i => S.info = i);
+    let tok = null;
+    try { tok = JSON.parse(localStorage.getItem('career_tok') || 'null'); } catch (e) { tok = null; }
+    if (EMBED.go) {
+      const r = await call('handoffLogin', EMBED.go);
+      if (!window.GAS_EMBED) history.replaceState(null, '', location.pathname + '?embed=1&app=' + encodeURIComponent(EMBED.app) + '&who=' + encodeURIComponent(EMBED.who));
+      tok = { who: EMBED.who, role: r.role, token: r.token, exp: r.exp };
+      try { localStorage.setItem('career_tok', JSON.stringify(tok)); } catch (e) { }
+      if (r.role === 'student') { S.token = r.token; S.me = r.me; S.home = r; } else S.t = r.token;
+    } else if (tok && tok.who === EMBED.who && tok.exp > Date.now()) {
+      if (tok.role === 'student') { S.token = tok.token; const h = await call('getStudentHome', tok.token); S.home = h; S.me = h.me; }
+      else S.t = tok.token;
+    } else { loading(false); return embedRelogin(); }
+    await Promise.all([pageP, infoP]);
+  } catch (e) {
+    loading(false);
+    if (/로그인|연결 시간|이미 쓴|비밀번호가 바뀌어/.test(e.message)) return embedRelogin();
+    return view(`<div class="wrap"><div class="error">⚠️ ${esc(e.message)}</div><p class="center"><button class="btn" onclick="embedRelogin()">다시 연결하기</button></p></div>`);
+  }
+  loading(false);
+  if (S.info && S.info.title) document.title = S.info.title;
+  embedOpen();
+}
+if (window.EMBED) {
+  /* '우리 반' 안에서는 위쪽 메뉴·로그인 화면을 쓰지 않아요 */
+  tnav = function(){ return ''; };
+  logout = function(){ embedRelogin(); };
+  renderTeacherLogin = function(){ embedRelogin(); };
+  renderLogin = function(){ embedRelogin(); };
+  renderHome = function(){
+    const H = S.home || {}, id = EMBED.app, on = (H.apps || []).some(a => a.id === id);
+    if (!on) return view(`<div class="wrap"><div class="card center"><div style="font-size:50px">🌙</div><h2>지금은 열려 있지 않은 활동이에요</h2><p class="sub">선생님이 활동을 열면 할 수 있어요.</p></div></div>`);
+    if (id === 'friend' && !(H.friend && H.friend.round)) return view(`<div class="wrap"><div class="card center"><div style="font-size:50px">🤝</div><h2>지금은 친구 지도 조사 기간이 아니에요</h2><p class="sub">선생님이 조사를 시작하면 여기에서 할 수 있어요.</p></div></div>`);
+    openApp(id);
+  };
+  goHome = async function(refresh){
+    if (refresh) { const h = await run('getStudentHome', S.token).catch(() => null); if (h) S.home = Object.assign(S.home || {}, h); }
+    renderHome();
+  };
+  embedStart();
+} else {
+  loadCareerPage().then(careerStandalone).catch(e => view(`<div class="wrap"><div class="error">${esc(e.message)}</div><p class="center"><button class="btn" onclick="location.reload()">다시 열기</button></p></div>`));
+}
+</script>
+</body>
+</html>

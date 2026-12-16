@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 반 미덕 나무</title>
+<style>
+html,body{margin:0;height:100%;background:#eef6ea;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#2f4f3e}
+#wrap{height:100%;display:flex;align-items:center;justify-content:center}
+#tree{width:min(100vw, 133vh);max-height:100vh}
+#msg{font-size:22px;text-align:center;padding:40px}
+#fs{position:fixed;right:14px;top:12px;border:1px solid #b9d3ad;background:#fff;border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer;opacity:.7}
+#fs:hover{opacity:1}
+.leaf.new ellipse{animation:glow 1.6s ease-in-out 3}
+@keyframes glow{0%,100%{stroke:none}50%{stroke:#ffd34d;stroke-width:6}}
+#pop{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);background:#fffbe6;border:2px solid #ffd34d;border-radius:16px;padding:12px 26px;font-size:28px;font-weight:800;display:none;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+<button id="fs">전체 화면</button>
+<div id="wrap"><div id="tree"><div id="msg">미덕 나무를 불러오는 중…</div></div></div>
+<div id="pop"></div>
+<script src="config.js"></script>
+<script src="gas-shim.js"></script>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || '';
+let prev = null;
+try { prev = JSON.parse(localStorage.getItem('tree_prev_' + KEY) || 'null'); } catch (e) { }
+
+function treeSVG(d) {
+  const colors = ['#5DAA68', '#E59A3B', '#4A90C2', '#C76BA0'];
+  const ts = d.treeSteps || [0, 100, 300, 600, 1000];
+  let stage = 0; ts.forEach((t, i) => { if (d.total >= t) stage = i; });
+  const scale = 0.72 + stage * 0.07;
+  const baseY = 560, H = 200 * scale, ty = baseY - H, cx = 400;
+  const ends = [[-230, -60], [-90, -170], [90, -170], [230, -60]].map(([x, y]) => [cx + x * scale, ty + y * scale]);
+  const ls = d.leafSteps || [1, 10, 30, 60, 100];
+  const leafSize = p => { let s = 0; ls.forEach((t, i) => { if (p >= t) s = i + 1; }); return s; };
+  let svg = '<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block" role="img" aria-label="우리 반 미덕 나무">';
+  svg += '<ellipse cx="400" cy="566" rx="330" ry="22" fill="#cfe3c2"/>';
+  svg += '<path d="M' + (cx - 22 * scale) + ' ' + baseY + ' C' + (cx - 14 * scale) + ' ' + (ty + 60) + ' ' + (cx - 10 * scale) + ' ' + (ty + 20) + ' ' + cx + ' ' + ty + ' C' + (cx + 10 * scale) + ' ' + (ty + 20) + ' ' + (cx + 14 * scale) + ' ' + (ty + 60) + ' ' + (cx + 22 * scale) + ' ' + baseY + ' Z" fill="#8a5a3c"/>';
+  ends.forEach(([x, y]) => { svg += '<path d="M' + cx + ' ' + (ty + 10) + ' Q' + ((cx + x) / 2) + ' ' + (ty - 10) + ' ' + x + ' ' + y + '" stroke="#8a5a3c" stroke-width="' + (12 * scale) + '" fill="none" stroke-linecap="round"/>'; });
+  (d.areas || []).forEach((a, ai) => {
+    const [ex, ey] = ends[ai];
+    const R = 78 * scale;
+    a.virtues.forEach((v, i) => {
+      const ang = i * 2.39996, r = R * Math.sqrt((i + 0.5) / 13);
+      const x = ex + r * Math.cos(ang), y = ey + r * Math.sin(ang) * 0.85;
+      const sz = leafSize(v.pts);
+      if (!sz) { svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3" fill="none" stroke="' + colors[ai] + '" stroke-opacity=".45"><title>' + v.name + ' (아직)</title></circle>'; return; }
+      const L = (6 + sz * 4) * (0.8 + scale * 0.3);
+      svg += '<g class="leaf" data-v="' + v.name + '"><ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + L.toFixed(1) + '" ry="' + (L * 0.55).toFixed(1) + '" transform="rotate(' + ((ang * 57.3) % 180 - 90).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')" fill="' + colors[ai] + '" fill-opacity="' + (0.55 + sz * 0.08) + '"><title>' + v.name + ' ' + v.pts + '점</title></ellipse>' +
+        (sz >= 2 ? '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="' + (9 + sz) + '" fill="#fff" font-weight="700" pointer-events="none">' + v.name + '</text>' : '') + '</g>';
+    });
+  });
+  svg += '<text x="400" y="52" text-anchor="middle" font-size="22" fill="#4b5a47">' + (d.klass || '') + ' 미덕 포인트</text>';
+  svg += '<text x="400" y="104" text-anchor="middle" font-size="52" font-weight="800" fill="#2f4f3e" id="totalText">' + Number(d.total || 0).toLocaleString() + '</text>';
+  svg += '<text x="400" y="132" text-anchor="middle" font-size="16" fill="#6b7a66">이번 주 +' + (d.weekGain || 0) + (d.week ? ' · 이번 주 미덕 ' + d.week : '') + '</text>';
+  let legend = '';
+  ['마음 가꾸기', '친구와 함께', '공동체 만들기', '배움과 실천'].forEach((n, i) => { legend += '<circle cx="' + (60 + i * 175) + '" cy="590" r="6" fill="' + colors[i] + '"/><text x="' + (72 + i * 175) + '" y="595" font-size="14" fill="#555">' + n + '</text>'; });
+  svg += legend + '</svg>';
+  return svg;
+}
+function countUp(from, to) {
+  const el = document.getElementById('totalText');
+  if (!el || from === to) return;
+  const t0 = Date.now(), dur = 1500;
+  const tick = () => {
+    const k = Math.min(1, (Date.now() - t0) / dur);
+    el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))).toLocaleString();
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  tick();
+}
+function show(d) {
+  if (d.off) { document.getElementById('tree').innerHTML = '<div id="msg">🌱 미덕 나무 화면이 꺼져 있어요.</div>'; return; }
+  document.getElementById('tree').innerHTML = treeSVG(d);
+  if (prev) {
+    const old = {};
+    (prev.areas || []).forEach(a => a.virtues.forEach(v => old[v.name] = v.pts));
+    const fresh = [];
+    d.areas.forEach(a => a.virtues.forEach(v => { if (v.pts > 0 && !old[v.name]) fresh.push(v.name); }));
+    fresh.forEach(n => { const g = document.querySelector('.leaf[data-v="' + n + '"]'); if (g) g.classList.add('new'); });
+    if (fresh.length) {
+      const pop = document.getElementById('pop');
+      pop.textContent = '🍃 새 잎: ' + fresh.join(', ');
+      pop.style.display = 'block';
+      setTimeout(() => pop.style.display = 'none', 5000);
+    }
+    countUp(prev.total || 0, d.total);
+  }
+  prev = d;
+  try { localStorage.setItem('tree_prev_' + KEY, JSON.stringify(d)); } catch (e) { }
+}
+function load() {
+  google.script.run.withSuccessHandler(x => {
+    const d = JSON.parse(x);
+    if (d.__err) { document.getElementById('tree').innerHTML = '<div id="msg">' + d.__err + '</div>'; return; }
+    show(d);
+  }).withFailureHandler(() => { }).getTreeData(KEY);
+}
+document.getElementById('fs').onclick = () => {
+  const el = document.documentElement;
+  if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen();
+};
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>

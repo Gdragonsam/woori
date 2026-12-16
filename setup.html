@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 반 설치 도우미</title>
+<meta name="claude:search" content="우리 반 학급 운영 웹앱(친구·진로 탐험 포함)을 시트 한 개에 처음 설치할 때 단계별로 따라 하는 설치 안내 페이지예요. 앱스 스크립트 배포, 깃허브 페이지 공개, 주소 연결 확인, 설정값과 연동키 만들기, 접속 QR까지 한 화면씩 체크하며 진행해요. 설치 마법사, 체크리스트 형태의 도우미예요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 차분하고 친절한 교무수첩
+   IDEA 선생님이 한 장씩 넘기며 체크하는 설치 체크리스트 수첩
+   PICTURE 왼쪽 단계 레일(진행 표시)과 지금 단계 카드가 화면 대부분
+   COLOUR 칠판 초록 #1f4d3a 바탕 띠, 종이 흰색, 분필 노랑 #f2c94c 강조
+   TYPE Gowun Dodum 제목 + IBM Plex Sans KR 본문 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ea,#141a17);--paper:light-dark(#fff,#1d2420);--ink:light-dark(#1d2420,#ece9df);--sub:light-dark(#5d665f,#a9b2aa);--line:light-dark(#e2ded2,#2f3833);--board:#1f4d3a;--chalk:#f2c94c;--ok:light-dark(#2e7d4f,#7fd19c);--bad:light-dark(#c0392b,#ff8a7a);--soft:light-dark(#eef5f0,#22302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Gowun Dodum','IBM Plex Sans KR',sans-serif;font-weight:400;line-height:1.2;text-wrap:balance;margin:0 0 .5em}
+a{color:inherit}code,kbd{font:14px ui-monospace,monospace;background:var(--soft);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+button,input{font:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+button.pri{background:var(--board);color:#fff;border-color:var(--board)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--board);color:#f4f2ea;padding:clamp(24px,4vw,44px) max(5vw,16px) clamp(20px,3vw,32px)}
+.top .in{max-width:1180px;margin:0 auto;display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,4.4vw,48px);margin:0}
+.top p{margin:6px 0 0;color:#cfe0d6;max-width:60ch}
+.meter{flex:1;min-width:220px;max-width:360px}
+.meter .bar{height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.meter .bar i{display:block;height:100%;width:0;background:var(--chalk);transition:width .4s}
+.meter small{display:block;margin-top:6px;color:#cfe0d6}
+</style>
+<header class="top"><div class="in">
+  <div style="flex:2;min-width:260px"><h1>우리 반 설치 도우미</h1><p>학급 운영과 친구·진로 탐험을 시트 한 개에 설치해요. 앱스 스크립트만 쓸지, 깃허브 화면을 함께 쓸지 고를 수 있어요. 체크한 내용은 이 브라우저에 남아서, 닫았다 열어도 이어서 할 수 있어요.</p></div>
+  <div class="meter"><div class="bar"><i id="meterBar"></i></div><small id="meterTxt"></small></div>
+</div></header>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:28px max(5vw,16px) 60px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:4px}
+.rail button{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--sub)}
+.rail button .dot{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--paper)}
+.rail button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.rail button.on .dot{border-color:var(--board)}
+.rail button.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3vw,32px)}
+.card h2{font-size:clamp(26px,3vw,34px)}
+.lead{color:var(--sub);margin:0 0 18px;max-width:68ch}
+ol.steps{margin:0;padding-left:1.4em}ol.steps li{margin:0 0 10px;padding-left:4px}
+.tip{background:var(--soft);border-radius:12px;padding:12px 16px;margin:16px 0;font-size:15px}
+.warn{border-left:4px solid var(--chalk);background:var(--soft);border-radius:0 12px 12px 0;padding:12px 16px;margin:16px 0;font-size:15px}
+.check{display:flex;gap:10px;align-items:center;margin-top:22px;padding-top:18px;border-top:1px dashed var(--line);flex-wrap:wrap}
+.check label{display:flex;gap:10px;align-items:center;font-weight:600;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--board)}
+.nav{display:flex;gap:10px;margin-left:auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.rail{position:static;flex-direction:row;overflow-x:auto;gap:2px}.rail button{flex:none}.rail button .t{display:none}.rail button.on .t{display:inline}}
+</style>
+<main class="wrap">
+  <nav class="rail" id="rail" aria-label="설치 단계"></nav>
+  <section id="stage"></section>
+</main>
+
+<style>
+.field{display:block;margin:0 0 14px}.field span{display:block;font-weight:600;margin-bottom:4px}
+.field small{display:block;color:var(--sub);font-size:13px;margin-top:3px}
+.field .row{display:flex;gap:8px;flex-wrap:wrap}
+.field input{flex:1;min-width:220px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.st{font-size:14px;margin-top:4px}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
+.out{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+.out header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--soft);flex-wrap:wrap}
+.out header b{font-weight:600}
+.out pre{margin:0;padding:12px 14px;font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+table.kv{width:100%;border-collapse:collapse;font-size:15px}
+table.kv td{border-top:1px solid var(--line);padding:8px 10px;vertical-align:top}
+table.kv td:first-child{white-space:nowrap;font-weight:600;width:34%}
+table.kv td:last-child{text-align:right;width:84px}
+table.kv td code{display:inline-block}
+.qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:10px}
+.qr{border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center;background:#fff;color:#1d2420}
+.qr .box{display:grid;place-items:center;min-height:180px}
+.qr small{display:block;overflow-wrap:anywhere;color:#5d665f;font-size:12.5px}
+@media(max-width:600px){table.kv td{display:block;width:auto!important;text-align:left!important;border-top:0;padding:2px 10px}table.kv tr{display:block;border-top:1px solid var(--line);padding:8px 0}}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mode{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px;border:2px solid var(--line);border-radius:14px;background:var(--bg);min-height:0}
+.mode b{font-family:'Gowun Dodum',sans-serif;font-weight:400;font-size:22px}.mode span{color:var(--sub);font-size:15px}
+.mode ul{margin:6px 0 0;padding-left:1.2em;font-size:14.5px}.mode.on{border-color:var(--board);background:var(--soft);box-shadow:inset 0 0 0 1px var(--board)}
+.mode.on b::after{content:'  ✓';color:var(--ok)}
+table.files td:nth-child(3){font-size:14px;color:var(--sub)}table.files td:last-child{width:96px}.cp.done{background:var(--soft);color:var(--ok);border-color:var(--ok)}table.files td:nth-child(2){width:auto;white-space:normal}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--board);color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const KEY = 'woori_setup_v3';
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { st = {}; }
+st.done = st.done || {}; st.v = st.v || {}; st.cur = st.cur || 'start';
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = s => document.querySelector(s);
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+async function copy(text) { try { await navigator.clipboard.writeText(text); toast('복사했어요'); } catch (e) { toast('복사가 막혔어요. 글자를 길게 눌러 직접 복사해 주세요.'); } }
+const v = k => (st.v[k] || '').trim();
+const isGH = () => st.v.mode === 'gh';
+const webUrl = () => { let u = v('web'); if (!u) return ''; u = u.replace(/index\.html$/, ''); return u.endsWith('/') ? u : u + '/'; };
+const appUrl = () => isGH() ? webUrl() : v('api');
+
+const MODES = [
+  ['gas', '앱스 스크립트만', '시트 하나와 앱스 스크립트만 있으면 돼요. 가장 간단해요.', ['준비물이 적어요 (구글 계정 하나)', '앱 주소는 script.google.com/…/exec', '화면 위에 구글 안내 문구가 붙고, 첫 화면이 조금 느려요']],
+  ['gh', '깃허브 화면 + 앱스 스크립트', '화면은 깃허브에, 기록과 서버는 같은 시트에 둬요.', ['깃허브 계정이 더 필요해요', '앱 주소는 아이디.github.io/저장소/', '안내 문구 없이 빠르고, 홈 화면에 앱처럼 추가돼요']]
+];
+const STEPS = {
+  start: { t: '설치 방법 고르기', h: () => `
+    <h2>어떤 방법으로 설치할까요?</h2><p class="lead">두 방법 모두 <b>스프레드시트 한 개</b>에 학급 운영과 친구·진로 기록이 함께 들어가요. 기능은 같고, 화면을 어디에 두는지만 달라요. 나중에 바꿀 수도 있어요.</p>
+    <div class="modes">${MODES.map(([k, n, d, pts]) => `<button type="button" class="mode ${st.v.mode === k ? 'on' : ''}" data-mode="${k}"><b>${n}</b><span>${d}</span><ul>${pts.map(x => '<li>' + x + '</li>').join('')}</ul></button>`).join('')}</div>
+    <h3 style="margin-top:22px">준비할 것</h3>
+    <ol class="steps">
+      <li><b>구글 계정</b> 1개. 학교 구글 워크스페이스 계정은 '모든 사용자' 배포가 막혀 있을 수 있어요. 막혀 있으면 개인 계정으로 해 주세요.</li>
+      ${isGH() ? '<li><b>깃허브 계정</b> (github.com에서 무료로 만들어요).</li>' : ''}
+      <li>받은 압축 파일 <code>우리반_한시트.zip</code>을 풀어 두기. <code>1_앱스스크립트</code>${isGH() ? ', <code>2_깃허브화면</code>' : ''} 폴더를 써요.</li>
+      <li>친구·진로 탐험 앱에서 쓰던 <code>Career.gs</code>, <code>CareerData.gs</code>, <code>CareerPage.html</code> 세 파일 (쓰던 앱스 스크립트나 연구 프로젝트 자료에 있어요).</li>
+      <li>미덕 카드 그림 압축 파일 <code>미덕카드_52장.zip</code>.</li>
+    </ol>` },
+  sheet: { t: '시트와 코드 넣기', h: () => `
+    <h2>시트 한 개에 코드 넣기</h2><p class="lead">학급 운영과 친구·진로가 이 시트 하나에 함께 기록돼요.</p>
+    <ol class="steps">
+      <li>구글 드라이브에서 <b>새 스프레드시트</b>를 만들고 이름을 <code>우리 반</code>으로 정해요. 학급 운영 앱(v1·v2)을 쓰던 선생님은 <b>쓰던 학급 운영 시트</b>를 열어도 돼요. 기록이 그대로 남아요.</li>
+      <li>메뉴 <b>확장 프로그램 › Apps Script</b>를 열어요. 원래 있던 파일은 모두 지우고 아래 파일을 만들어 내용을 붙여 넣어요. 파일 이름은 <b>표 그대로</b> 써야 해요.</li>
+    </ol>
+    <table class="kv files"><tbody>
+      ${[['Code', '스크립트', '1_앱스스크립트/Code.gs'], ['V2', '스크립트', '1_앱스스크립트/V2.gs'], ['CareerServer', '스크립트', '1_앱스스크립트/CareerServer.gs'], ['Career', '스크립트', '친구·진로 앱의 Career.gs'], ['CareerData', '스크립트', '친구·진로 앱의 CareerData.gs'], ['CareerPage', 'HTML', '친구·진로 앱의 CareerPage.html'],
+        ['App', 'HTML', '1_앱스스크립트/App.html'], ['AppJs', 'HTML', '1_앱스스크립트/AppJs.html'], ['AppCss', 'HTML', '1_앱스스크립트/AppCss.html'], ['CareerApp', 'HTML', '1_앱스스크립트/CareerApp.html'], ['TreeApp', 'HTML', '1_앱스스크립트/TreeApp.html']]
+        .map(([n, k, src], i) => `<tr><td><code>${n}</code></td><td>${k}${i >= 6 ? (isGH() ? ' <small>(깃허브 방식은 넣지 않아도 돼요)</small>' : '') : ''}</td><td>${src}</td><td>${i < 3 || i > 5 ? `<button type="button" class="cp" data-file="${n}" disabled>복사</button>` : ''}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="cpnote" id="cpNote" style="font-size:14.5px;color:var(--sub);margin:6px 0 0"></p>
+    <ol class="steps" start="3">
+      <li>파일 옆 <b>＋</b>에서 스크립트·HTML을 골라 만들어요. 이름에 <code>.gs</code>, <code>.html</code>은 붙이지 않아요.</li>
+      <li>저장(Ctrl+S) 뒤 위쪽 함수 목록에서 <code>setup</code>을 고르고 <b>실행</b>. 권한 확인 창이 뜨면 <b>고급 › 안전하지 않은 페이지로 이동 › 허용</b>.</li>
+      <li><b>배포 › 새 배포</b> › 톱니 › <b>웹 앱</b>. 실행 사용자 <b>나</b>, 액세스 <b>모든 사용자</b>로 배포하고 <b>웹 앱 URL</b>(<code>…/exec</code>)을 복사해 두어요.</li>
+    </ol>
+    <div class="warn">이미 배포했던 프로젝트라면 <b>새 배포</b> 대신 <b>배포 관리 › 연필 › 버전: 새 버전</b>으로 해야 주소가 그대로예요. 코드를 고친 뒤에도 매번 이렇게 해요.</div>
+    <div class="tip">시트 탭이 많이 생겨요. 친구·진로 설정은 <code>진로설정</code> 탭에 있어요(학급 운영의 <code>설정</code> 탭과 따로). 두 앱 사이 연동키는 자동으로 맞춰져서 넣을 필요가 없어요.</div>` },
+  move: { t: '친구·진로 기록 옮기기', h: () => `
+    <h2>친구·진로 기록 옮기기 <small style="font-size:18px;color:var(--sub)">(필요할 때만)</small></h2><p class="lead">친구·진로 탐험을 따로 쓰던 시트에 <b>남겨야 할 기록</b>이 있을 때만 해요. 새 학년도에 처음 시작하면 건너뛰어요.</p>
+    <ol class="steps">
+      <li>예전 친구·진로 시트에서 옮길 탭을 오른쪽 클릭 › <b>복사 대상 › 기존 스프레드시트</b> › 새 <code>우리 반</code> 시트를 골라요. 옮길 탭: <code>질문</code> <code>조사회차</code> <code>응답</code> <code>제출기록</code> <code>진로_결과</code> <code>진로_친구강점</code> <code>진로_포트폴리오</code></li>
+      <li>새 시트에서 setup이 만든 같은 이름의 빈 탭을 지우고, 복사된 탭 이름 끝의 <code>의 사본</code>을 지워 원래 이름으로 바꿔요.</li>
+      <li><code>진로설정</code> 탭에서 학년도·학년·반을 다시 적어요. 예전 <code>설정</code> 탭은 옮기지 않아요.</li>
+    </ol>
+    <div class="tip">학생 명단은 옮길 필요 없어요. 친구·진로도 이제 같은 시트의 <code>학생명단</code>을 써요.</div>` },
+  cards: { t: '미덕 카드 그림', h: () => `
+    <h2>미덕 카드 그림 올리기</h2><p class="lead">학생이 미덕 통장에서 [카드 보기]를 누르면 원본 카드가 바로 떠요.</p>
+    <ol class="steps">
+      <li>시트를 만든 같은 계정의 구글 드라이브에 새 폴더를 만들고 이름을 정확히 <code>미덕카드</code>로 해요.</li>
+      <li><code>미덕카드_52장.zip</code>을 풀어 그림 52장을 이 폴더에 올려요. 파일 이름은 그대로 둬요.</li>
+      <li>폴더는 공유하지 않아도 돼요. 서버가 선생님 계정으로 읽어서 로그인한 학생에게만 보여 줘요.</li>
+    </ol>
+    <div class="warn">카드 그림은 저작물이에요. 깃허브 같은 공개된 곳에는 올리지 마세요.</div>` },
+  gh: { t: '깃허브 화면', only: 'gh', h: () => `
+    <h2>깃허브에 화면 올리기</h2><p class="lead">학생과 선생님이 여는 화면이에요. 비밀번호나 키는 들어 있지 않아요.</p>
+    <ol class="steps">
+      <li>github.com › <b>＋ › New repository</b>. 이름은 <code>woori</code>처럼 짧은 영어 소문자로, <b>Public</b>으로 만들어요.</li>
+      <li><b>Add file › Upload files</b>. <code>2_깃허브화면</code> 폴더 <b>안의 파일 10개</b>를 끌어다 놓고 <b>Commit changes</b>. 폴더째 올리지 않아요.</li>
+      <li><b>Settings › Pages</b> › Branch <code>main</code> / <code>(root)</code> › <b>Save</b>. 1~2분 뒤 <code>https://아이디.github.io/woori/</code> 주소가 생겨요.</li>
+    </ol>` },
+  check: { t: '주소 연결 확인', h: () => `
+    <h2>주소 넣고 연결 확인</h2><p class="lead">[확인]을 누르면 서버가 대답하는지 봐요.</p>
+    ${fld('api', '웹 앱 주소', 'https://script.google.com/macros/s/…/exec', '시트와 코드 넣기 마지막에 복사한 주소', true)}
+    ${isGH() ? fld('web', '깃허브 화면 주소', 'https://아이디.github.io/woori/', '깃허브 Pages에서 받은 주소') : ''}
+    <div class="tip">확인이 막히면(이 화면이 다른 사이트를 못 부르는 곳에서 열렸을 때) <b>열어 보기</b>를 눌러요. 새 창에 <code>"ok":true</code>와 <code>"career":true</code>가 보이면 잘 된 거예요. <code>"career":false</code>면 CareerServer·Career·CareerData 파일이 빠졌어요.</div>` },
+  values: { t: '설정값 붙여 넣기', only: 'gh', h: () => outputs() },
+  finish: { t: '열어 보기·QR', h: () => finish() }
+};
+const order = () => Object.keys(STEPS).filter(k => !STEPS[k].only || STEPS[k].only === st.v.mode);
+
+function fld(k, label, ph, help, ping) {
+  return `<label class="field"><span>${label}</span><div class="row"><input data-k="${k}" value="${esc(st.v[k] || '')}" placeholder="${esc(ph)}" inputmode="url" autocomplete="off">` +
+    (ping ? `<button type="button" data-ping="${k}">확인</button><a data-open="${k}" href="#" target="_blank" rel="noopener" style="align-self:center">열어 보기</a>` : '') +
+    `</div><small>${help}</small>${ping ? `<div class="st" id="st_${k}"></div>` : ''}</label>`;
+}
+function outputs() {
+  const cfg = `/* 우리 반 화면 설정: 웹앱 주소만 (비밀번호·키는 넣지 않아요) */\nwindow.APP_CONFIG = {\n  classApi: '${v('api')}',\n  careerApi: '${v('api')}'\n};\n`;
+  return `<h2>설정값 붙여 넣기</h2><p class="lead">두 곳만 넣으면 연결이 끝나요.${!v('api') || !v('web') ? ' <b style="color:var(--bad)">앞 단계에 빈 주소가 있어요.</b>' : ''}</p>
+    <div class="out"><header><b>① 깃허브 <code>config.js</code></b><button type="button" data-copy="${esc(cfg)}">전체 복사</button></header><pre>${esc(cfg)}</pre></div>
+    <p style="font-size:15px;margin:-4px 0 18px;color:var(--sub)">깃허브 저장소에서 <code>config.js</code> › 연필(Edit) › 내용을 모두 바꾸고 › Commit changes.</p>
+    <div class="out"><header><b>② 우리 반 앱 · 설정 › 일반 › v2 설정</b><span style="font-size:14px;color:var(--sub)">'화면(깃허브) 주소' 칸에 넣고 저장</span></header>
+      <table class="kv"><tr><td>화면(깃허브) 주소</td><td><code>${esc(webUrl() || '(앞 단계에서 넣어 주세요)')}</code></td><td><button type="button" data-copy="${esc(webUrl())}">복사</button></td></tr></table>
+      <div style="padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:14px;color:var(--sub)">또는 바로 저장:</span><input id="tpw" type="password" placeholder="교사 비밀번호 (처음은 2027)" style="flex:1;min-width:160px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)"><button type="button" class="pri" id="autoSave">앱에 저장</button></div>
+      <div class="st" id="st_auto" style="padding:0 12px 10px"></div></div>
+    <div class="tip">한 시트 설치에서는 친구·진로 웹앱 주소, 연동키, 친구·진로 시트 주소를 넣지 않아요. 같은 프로젝트라서 자동으로 이어져요.</div>`;
+}
+function finish() {
+  const a = appUrl();
+  return `<h2>열어 보고 학생에게 알려 주기</h2><p class="lead">아래 순서로 한 번 확인하면 끝이에요.</p>
+    <ol class="steps">
+      <li><b>선생님 로그인</b>: ${isGH() ? '깃허브 화면 주소' : '웹 앱 주소'}를 열고 교사로 로그인해요. 처음 비밀번호는 <code>2027</code>이고 바로 바꿔요. (쓰던 학급 시트면 쓰던 비밀번호 그대로예요.)</li>
+      <li><b>설정 › 명렬표</b>에 학생을 넣으면 학번과 처음 비밀번호가 만들어져요.</li>
+      <li><b>설정 › 일반 › v2 설정</b>에서 학년별 체크인 마감·체크아웃 시각을 확인해요.</li>
+      <li><b>설정 › 안전</b>에서 위험 단어와 학교 위기 대응 절차 링크를 상담 선생님과 함께 넣어요.</li>
+      <li><b>진로탐험 › 활동 켜기·끄기</b>에서 학생에게 열 활동을 골라요. 처음에는 친구 지도만 켜져 있어요.</li>
+      <li>시트의 <code>진로설정</code> 탭에 학년도·학년·반을 적어요(포트폴리오 PDF에 들어가요).</li>
+      <li>학생 계정으로 로그인해 <b>진로탐험</b>이 다시 로그인 없이 열리는지 봐요.${isGH() ? '' : ' 앱스 스크립트 화면에서 틀 안에 안 보이면 [새 창으로 열기]를 써요.'}</li>
+    </ol>
+    ${a ? `<div class="qrs"><div class="qr"><b>학생·선생님 접속</b><div class="box" id="qr1"></div><small>${esc(a)}</small></div>${isGH() ? `<div class="qr"><b>설치 도우미 (다시 열기)</b><div class="box" id="qr2"></div><small>${esc(webUrl())}setup.html</small></div>` : ''}</div>
+    <p><a href="${esc(a)}" target="_blank" rel="noopener">우리 반 앱 열기</a> · 전자칠판에 QR을 띄워 학생들이 찍게 해요.</p>` : '<div class="warn">주소 연결 확인 단계에 주소를 넣으면 접속 QR이 여기에 생겨요.</div>'}`;
+}
+
+function render() {
+  const ks = order();
+  if (ks.indexOf(st.cur) < 0) st.cur = ks[0];
+  const n = ks.length, done = ks.filter(k => st.done[k]).length, idx = ks.indexOf(st.cur);
+  $('#meterBar').style.width = (done / n * 100) + '%';
+  $('#meterTxt').textContent = done + ' / ' + n + ' 단계 끝' + (st.v.mode ? ' · ' + (isGH() ? '깃허브 화면' : '앱스 스크립트만') : '');
+  $('#rail').innerHTML = ks.map((k, i) => `<button type="button" data-go="${k}" class="${k === st.cur ? 'on' : ''} ${st.done[k] ? 'done' : ''}"><span class="dot">${st.done[k] ? '✓' : i + 1}</span><span class="t">${STEPS[k].t}</span></button>`).join('');
+  $('#stage').innerHTML = `<div class="card">${STEPS[st.cur].h()}<div class="check"><label><input type="checkbox" id="doneBox" ${st.done[st.cur] ? 'checked' : ''}> 이 단계를 마쳤어요</label><div class="nav">${idx ? '<button type="button" data-go="' + ks[idx - 1] + '">이전</button>' : ''}${idx < n - 1 ? '<button type="button" class="pri" data-next>다음</button>' : ''}</div></div></div>`;
+  bind(ks, idx);
+}
+function bind(ks, idx) {
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { st.cur = b.dataset.go; save(); render(); window.scrollTo({ top: 0 }); });
+  const nx = document.querySelector('[data-next]');
+  if (nx) nx.onclick = () => { if (st.cur === 'start' && !st.v.mode) return toast('설치 방법을 먼저 골라 주세요'); st.done[st.cur] = true; st.cur = ks[idx + 1]; save(); render(); window.scrollTo({ top: 0 }); };
+  $('#doneBox').onchange = e => { st.done[st.cur] = e.target.checked; save(); render(); };
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { st.v.mode = b.dataset.mode; save(); render(); });
+  document.querySelectorAll('[data-k]').forEach(inp => inp.oninput = () => { st.v[inp.dataset.k] = inp.value.trim(); save(); syncOpen(); });
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+  document.querySelectorAll('[data-ping]').forEach(b => b.onclick = () => ping(b.dataset.ping));
+  syncOpen();
+  if ($('#autoSave')) $('#autoSave').onclick = autoSave;
+  if (document.querySelector('[data-file]')) prepCode();
+  if ($('#qr1')) qr('#qr1', appUrl());
+  if ($('#qr2')) qr('#qr2', webUrl() + 'setup.html');
+}
+/* 코드 복사: 이 페이지와 함께 올라간 code/ 파일을 미리 읽어 두고, 버튼을 누르면 바로 복사 */
+const CODE = {};
+async function prepCode() {
+  const btns = Array.from(document.querySelectorAll('[data-file]'));
+  const note = $('#cpNote');
+  let ok = 0;
+  await Promise.all(btns.map(async b => {
+    const n = b.dataset.file;
+    try {
+      if (CODE[n] == null) { const r = await fetch('code/' + n + '.txt'); if (!r.ok) throw 0; CODE[n] = await r.text(); }
+      b.disabled = false; ok++;
+      b.onclick = async () => {
+        try { await navigator.clipboard.writeText(CODE[n]); b.textContent = '복사됨 ✓'; b.classList.add('done'); toast(n + ' 내용을 복사했어요. 앱스 스크립트의 ' + n + ' 파일에 붙여 넣어요 (Ctrl+V)'); }
+        catch (e) { toast('복사가 막혔어요. 압축 파일에서 열어 복사해 주세요.'); }
+      };
+    } catch (e) { b.style.display = 'none'; }
+  }));
+  if (note) note.innerHTML = ok ? '[복사]를 누른 뒤 앱스 스크립트의 같은 이름 파일을 열고, 원래 내용을 모두 지운 다음 <b>Ctrl+V</b>로 붙여 넣어요. Career·CareerData·CareerPage는 쓰던 친구·진로 앱에서 복사해요.'
+    : '압축 파일의 각 파일을 메모장(맥은 텍스트 편집기)으로 열고 <b>Ctrl+A → Ctrl+C</b>로 복사해 앱스 스크립트에 <b>Ctrl+V</b>로 붙여 넣어요.';
+}
+function syncOpen() { document.querySelectorAll('[data-open]').forEach(a => { const u = v(a.dataset.open); a.href = u ? u + (u.includes('?') ? '&' : '?') + 'ping=1' : '#'; }); }
+function qr(sel, text) { const el = $(sel); if (!el) return; el.innerHTML = ''; try { new QRCode(el, { text: text, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.textContent = 'QR을 그리지 못했어요. 아래 주소를 알려 주세요.'; } }
+async function ping(k) {
+  const out = $('#st_' + k), u = v(k);
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u)) { out.className = 'st bad'; out.textContent = '주소 모양이 달라요. https://script.google.com/macros/s/…/exec 이어야 해요.'; return; }
+  out.className = 'st'; out.textContent = '확인 중…';
+  try {
+    const r = await fetch(u + '?ping=1', { redirect: 'follow' });
+    const o = await r.json();
+    if (!o.ok) throw new Error('응답이 이상해요');
+    if (o.app !== 'woori') { out.className = 'st bad'; out.textContent = '대답은 왔는데 예전 따로 설치 버전이에요. 시트와 코드 넣기 단계의 파일로 바꾸고 새 버전으로 배포해 주세요.'; return; }
+    out.className = o.career ? 'st ok' : 'st bad';
+    out.textContent = o.career ? '연결됐어요 · 버전 ' + o.version + (o.klass ? ' · ' + o.klass : '') : '학급 운영은 연결됐는데 친구·진로 파일(CareerServer·Career·CareerData)이 빠졌어요.';
+  } catch (e) { out.className = 'st bad'; out.textContent = '여기서는 확인하지 못했어요. [열어 보기]로 새 창에서 확인해 주세요. 배포 액세스가 "모든 사용자"인지도 봐 주세요.'; }
+}
+async function autoSave() {
+  const out = $('#st_auto'), pw = $('#tpw').value, api = v('api');
+  if (!api || !pw) { out.className = 'st bad'; out.textContent = '웹 앱 주소와 교사 비밀번호가 필요해요.'; return; }
+  out.className = 'st'; out.textContent = '저장 중…';
+  const rpc = async (fn, args) => { const r = await fetch(api, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), headers: { 'Content-Type': 'text/plain;charset=utf-8' } }); const o = await r.json(); if (!o.ok) throw new Error(o.error); const x = JSON.parse(o.result); if (x && x.__err) throw new Error(x.__err); return x; };
+  try {
+    const lg = await rpc('login', ['teacher', '', pw]);
+    await rpc('api', [lg.token, 'tSaveSettings', { settings: { webUrl: webUrl() } }]);
+    out.className = 'st ok'; out.textContent = '앱에 저장했어요.';
+  } catch (e) { out.className = 'st bad'; out.textContent = '바로 저장하지 못했어요 (' + e.message + '). 앱 설정 화면에 직접 넣어 주세요.'; }
+}
+render();
+}
+</script>
+</body>
+</html>
