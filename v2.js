@@ -450,9 +450,9 @@ VIEWS.tSettings = async () => {
     tx('studentTokenDays', '학생 로그인 유지(일)', 60, '1인 1기기면 7일, 기기를 돌려 쓰면 1일 권장') +
     '<h3 style="margin-top:14px">주소·연결</h3>' +
     tx('webUrl', '화면(깃허브) 주소', 360, '예: https://아이디.github.io/woori/') +
-    tx('careerApiUrl', '친구·진로 탐험 웹앱 주소', 360, '비우면 진로탐험 메뉴가 숨겨져요') +
-    tx('careerLinkKey', '진로탐험 연동키', 260, '친구·진로 앱 [설정] 시트의 연동키와 똑같이') + '<button class="sm" id="v2Key">연동키 새로 만들기</button>' +
-    tx('careerSheetId', '친구·진로 스프레드시트 주소', 360, '홈 요약·친구 지도 주의 기준에 읽기만 해요') +
+    tx('careerApiUrl', '친구·진로 탐험 웹앱 주소', 360, '시트 한 개로 설치했으면 비워 둬요 (같은 프로젝트라 자동 연결)') +
+    tx('careerLinkKey', '진로탐험 연동키', 260, '자동으로 만들어져요. 시트 두 개로 따로 쓸 때만 친구·진로 [설정]에도 똑같이') + '<button class="sm" id="v2Key">연동키 새로 만들기</button>' +
+    tx('careerSheetId', '친구·진로 스프레드시트 주소', 360, '시트 한 개로 설치했으면 비워 둬요') +
     '<div class="row" style="justify-content:flex-end"><button class="pri" id="v2Save">v2 설정 저장</button></div>';
   $('#main').appendChild(box);
   $('#v2Key').onclick = () => { const c = 'abcdefghjkmnpqrstuvwxyz23456789'; let k = ''; for (let i = 0; i < 24; i++) k += c[Math.floor(Math.random() * c.length)]; $('[data-v2tx=careerLinkKey]').value = k; toast('새 연동키를 만들었어요. 저장한 뒤 친구·진로 앱 설정에도 똑같이 넣어 주세요.'); };
