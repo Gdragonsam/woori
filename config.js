@@ -1,5 +1,5 @@
-/* 설치 도우미(setup.html)가 만들어 주는 파일이에요. 웹앱 주소 2개만 넣어요. (비밀번호나 키는 절대 넣지 마세요) */
+/* 우리 반 화면 설정: 웹앱 주소만 (비밀번호·키는 넣지 않아요) */
 window.APP_CONFIG = {
-  classApi: '',   // 학급 운영 웹앱 주소 (https://script.google.com/macros/s/…/exec)
-  careerApi: ''   // 친구·진로 탐험 웹앱 주소 (https://script.google.com/macros/s/…/exec)
+  classApi: 'https://script.google.com/macros/s/AKfycby1s-z6XQIApqsbgjU09Ct-xZdTXXMulLinBKjbwHi0bv3Dc9GiCbhFAtz0elu7Xzfn/exec',
+  careerApi: 'https://script.google.com/macros/s/AKfycby1s-z6XQIApqsbgjU09Ct-xZdTXXMulLinBKjbwHi0bv3Dc9GiCbhFAtz0elu7Xzfn/exec'
 };
