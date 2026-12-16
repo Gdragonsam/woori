@@ -22,6 +22,20 @@ async function refreshMe() { S.user = await call('me'); }
 const GAS_MODE = !!(window.APP_CONFIG || {}).gas;   // 앱스 스크립트만으로 실행 중
 function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } }
 
+/* ════════════ 늦게 온 응답 막기 ════════════
+ * 서버가 느릴 때 메뉴를 빨리 바꾸면, 앞 화면의 응답이 늦게 도착해 지금 화면을 덮거나
+ * 사라진 칸에 글을 쓰려다 오류가 나요. 메뉴를 바꾸면 앞 화면의 응답은 버려요. */
+S.navSeq = 0;
+const _callV1 = call;
+call = async function (action, p) {
+  const seq = S.navSeq;
+  const r = await _callV1(action, p);
+  if (seq && seq !== S.navSeq) throw new Error('STALE');
+  return r;
+};
+const _toastV1 = toast;
+toast = function (m) { if (m === 'STALE') return; return _toastV1(m); };
+
 /* ════════════ 메뉴 틀 ════════════ */
 navItems = function () { return menuTree().map(t => [t.key, t.name]); };
 
@@ -39,6 +53,7 @@ shell = function (view) {
 
 go = function (view, arg) {
   stopPoll();
+  const seq = ++S.navSeq;
   if (view === 'sSend') view = 'sVirtue';
   const tr = menuTree();
   let top = tr.find(t => t.key === view || t.subs.some(x => x.key === view));
@@ -52,7 +67,10 @@ go = function (view, arg) {
   loading();
   const fn = VIEWS[view];
   if (!fn) { $('#main').innerHTML = '<div class="card">이 메뉴는 준비 중이에요.</div>'; return; }
-  Promise.resolve(fn(arg)).catch(e => { if (e.message !== 'LOGIN') $('#main').innerHTML = '<div class="card">⚠️ ' + esc(e.message) + '</div>'; });
+  Promise.resolve(fn(arg)).catch(e => {
+    if (e.message === 'LOGIN' || e.message === 'STALE' || seq !== S.navSeq) return;   // 이미 다른 메뉴로 옮겼으면 조용히
+    $('#main').innerHTML = '<div class="card">⚠️ ' + esc(e.message) + '</div>';
+  });
 };
 
 /* ════════════ 학생: 선생님께 할 말이 있어요 ════════════ */
